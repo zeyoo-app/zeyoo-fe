@@ -6,6 +6,8 @@ import { formatCampaignReward } from '@/shared/money/money';
 import { platformsLabel } from '@/shared/format/platform';
 
 import { CampaignCover } from './CampaignCover';
+import { PerkPill } from '../perks/ui';
+import { tr } from '@/shared/i18n';
 
 /** A campaign summary card linking to its detail page for the given role. */
 export function CampaignCard({ campaign, href }: { campaign: Campaign; href: string }) {
@@ -18,12 +20,22 @@ export function CampaignCard({ campaign, href }: { campaign: Campaign; href: str
       <div className="p-4">
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone="neutral">{platformsLabel(campaign.platforms)}</Badge>
-          <Badge tone="success" className="font-numeric">
-            {formatCampaignReward(campaign)}
-          </Badge>
+          {campaign.perk ? (
+            <PerkPill title={campaign.perk.title} />
+          ) : (
+            <Badge tone="success" className="font-numeric">
+              {formatCampaignReward(campaign)}
+            </Badge>
+          )}
+          {campaign.status === 'paused' ? <Badge tone="warning">{tr('Paused')}</Badge> : null}
         </div>
         <h3 className="mt-3 font-display text-lg font-semibold text-text">{campaign.title}</h3>
-        <p className="mt-0.5 text-sm text-text-muted">{campaign.brandName}</p>
+        <p className="mt-0.5 text-sm text-text-muted">
+          {campaign.brandName}
+          {campaign.distanceKm !== undefined
+            ? ` · ${tr('{distance} km away', { distance: campaign.distanceKm })}`
+            : ''}
+        </p>
       </div>
     </Link>
   );

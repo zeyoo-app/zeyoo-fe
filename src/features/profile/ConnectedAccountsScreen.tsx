@@ -1,16 +1,23 @@
-'use client';
+"use client";
 
-import { AsyncContent, Badge, Button, Divider } from '@/design-system';
-import { DetailShell } from '@/shared/shell';
+import { AsyncContent, Badge, Button, Divider } from "@/design-system";
+import { DetailShell } from "@/shared/shell";
 
-import { useConnectSocial, useCreatorProfile, useStartPlatformConnection } from './hooks';
-import { SocialPlatformIcon } from './SocialPlatformIcon';
-import { SOCIAL_PLATFORMS } from './socialPlatforms';
+import {
+  useConnectSocial,
+  useCreatorProfile,
+  useStartPlatformConnection,
+} from "./hooks";
+import { SocialPlatformIcon } from "./SocialPlatformIcon";
+import { SOCIAL_PLATFORMS } from "./socialPlatforms";
+import { tr } from "@/shared/i18n";
 
 /** Instagram and TikTok are authorised on the platform itself; the rest take a handle. */
-const OAUTH_PLATFORMS = ['instagram', 'tiktok', 'youtube', 'snapchat'] as const;
+const OAUTH_PLATFORMS = ["instagram", "tiktok", "youtube", "snapchat"] as const;
 
-function isOAuthPlatform(platform: string): platform is (typeof OAUTH_PLATFORMS)[number] {
+function isOAuthPlatform(
+  platform: string,
+): platform is (typeof OAUTH_PLATFORMS)[number] {
   return (OAUTH_PLATFORMS as readonly string[]).includes(platform);
 }
 
@@ -27,10 +34,16 @@ export function ConnectedAccountsScreen() {
   return (
     <DetailShell
       role="creator"
-      title="Connected Accounts"
-      subtitle="Link your social accounts so brands can verify your content."
+      title={tr("Connected Accounts")}
+      subtitle={tr(
+        "Link your social accounts so brands can verify your content.",
+      )}
     >
-      <AsyncContent isLoading={profile.isLoading} isError={profile.isError} data={profile.data}>
+      <AsyncContent
+        isLoading={profile.isLoading}
+        isError={profile.isError}
+        data={profile.data}
+      >
         {(data) => (
           <div className="flex flex-col">
             {SOCIAL_PLATFORMS.map((account, index) => {
@@ -44,16 +57,21 @@ export function ConnectedAccountsScreen() {
               // Only the clicked row spins; the others are held until it finishes.
               const pending =
                 (connect.isPending && connect.variables === account.platform) ||
-                (startConnection.isPending && startConnection.variables === account.platform);
+                (startConnection.isPending &&
+                  startConnection.variables === account.platform);
               return (
                 <div key={account.platform}>
                   <div className="flex min-h-[72px] items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <SocialPlatformIcon platform={account.platform} />
-                      <p className="font-display text-base font-semibold text-text">{account.label}</p>
+                      <p className="font-display text-base font-semibold text-text">
+                        {account.label}
+                      </p>
                     </div>
                     {settled ? (
-                      <Badge tone="success">{linked.verified ? 'Verified' : 'Connected'}</Badge>
+                      <Badge tone="success">
+                        {linked.verified ? tr("Verified") : tr("Connected")}
+                      </Badge>
                     ) : (
                       <Button
                         size="sm"
@@ -67,7 +85,7 @@ export function ConnectedAccountsScreen() {
                             : connect.mutate(account.platform)
                         }
                       >
-                        Connect
+                        {tr("Connect")}
                       </Button>
                     )}
                   </div>
@@ -79,7 +97,7 @@ export function ConnectedAccountsScreen() {
               <p className="pt-3 text-xs text-danger">
                 {startConnection.error instanceof Error
                   ? startConnection.error.message
-                  : 'Could not start the connection.'}
+                  : tr("Could not start the connection.")}
               </p>
             ) : null}
           </div>

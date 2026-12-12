@@ -1,8 +1,9 @@
-'use client';
+"use client";
 
-import type { ReactNode } from 'react';
+import type { ReactNode } from "react";
 
-import { Button, Card, EmptyState, cn } from '@/design-system';
+import { Button, Card, EmptyState, cn } from "@/design-system";
+import { tr } from "@/shared/i18n";
 
 export interface Column<Row> {
   header: string;
@@ -19,9 +20,17 @@ interface DataTableProps<Row> {
 }
 
 /** A plain responsive table: scrolls sideways on narrow screens instead of squashing. */
-export function DataTable<Row>({ columns, rows, rowKey, emptyTitle, emptyDescription }: DataTableProps<Row>) {
+export function DataTable<Row>({
+  columns,
+  rows,
+  rowKey,
+  emptyTitle,
+  emptyDescription,
+}: DataTableProps<Row>) {
   if (rows.length === 0) {
-    return <EmptyState title={emptyTitle} description={emptyDescription ?? ''} />;
+    return (
+      <EmptyState title={emptyTitle} description={emptyDescription ?? ""} />
+    );
   }
   return (
     <Card className="overflow-hidden p-0">
@@ -30,7 +39,13 @@ export function DataTable<Row>({ columns, rows, rowKey, emptyTitle, emptyDescrip
           <thead>
             <tr className="border-b border-border text-xs uppercase tracking-wide text-text-tertiary">
               {columns.map((column) => (
-                <th key={column.header} className={cn('px-4 py-3 text-start font-medium', column.className)}>
+                <th
+                  key={column.header}
+                  className={cn(
+                    "px-4 py-3 text-start font-medium",
+                    column.className,
+                  )}
+                >
                   {column.header}
                 </th>
               ))}
@@ -38,9 +53,18 @@ export function DataTable<Row>({ columns, rows, rowKey, emptyTitle, emptyDescrip
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={rowKey(row)} className="border-b border-border last:border-0">
+              <tr
+                key={rowKey(row)}
+                className="border-b border-border last:border-0"
+              >
                 {columns.map((column) => (
-                  <td key={column.header} className={cn('px-4 py-3 align-top text-text', column.className)}>
+                  <td
+                    key={column.header}
+                    className={cn(
+                      "px-4 py-3 align-top text-text",
+                      column.className,
+                    )}
+                  >
                     {column.cell(row)}
                   </td>
                 ))}
@@ -65,7 +89,9 @@ export function AdminPageHeader({
   return (
     <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
       <div>
-        <h1 className="font-display text-2xl font-semibold text-text">{title}</h1>
+        <h1 className="font-display text-2xl font-semibold text-text">
+          {title}
+        </h1>
         <p className="mt-1 max-w-2xl text-sm text-text-muted">{subtitle}</p>
       </div>
       {action}
@@ -90,7 +116,7 @@ export function Pager({
   return (
     <div className="mt-4 flex items-center justify-between gap-3 text-sm text-text-muted">
       <span>
-        Page {page} of {pages} · {total} total
+        {tr("Page {page} of {pages} · {total} total", { page, pages, total })}
       </span>
       <div className="flex gap-2">
         <Button
@@ -100,7 +126,7 @@ export function Pager({
           disabled={page <= 1}
           onClick={() => onPage(page - 1)}
         >
-          Previous
+          {tr("Previous")}
         </Button>
         <Button
           size="sm"
@@ -109,7 +135,7 @@ export function Pager({
           disabled={page >= pages}
           onClick={() => onPage(page + 1)}
         >
-          Next
+          {tr("Next")}
         </Button>
       </div>
     </div>

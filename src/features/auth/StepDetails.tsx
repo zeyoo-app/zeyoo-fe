@@ -1,10 +1,11 @@
-'use client';
+"use client";
 
-import { Button, Field } from '@/design-system';
-import { isCompletePhone } from '@/shared/format/phone';
+import { Button, Field } from "@/design-system";
+import { isCompletePhone } from "@/shared/format/phone";
 
-import { CHANNEL_NOUN, type AuthChannel } from './channel';
-import { PhoneInput } from './PhoneInput';
+import { CHANNEL_NOUN, type AuthChannel } from "./channel";
+import { PhoneInput } from "./PhoneInput";
+import { tr } from "@/shared/i18n";
 
 interface StepDetailsProps {
   fullName: string;
@@ -35,17 +36,17 @@ export function StepDetails({
   isPending,
   error,
 }: StepDetailsProps) {
-  const isPhone = channel === 'phone';
-  const hasIdentifier = isPhone ? isCompletePhone(phone) : email.includes('@');
+  const isPhone = channel === "phone";
+  const hasIdentifier = isPhone ? isCompletePhone(phone) : email.includes("@");
   const valid = fullName.trim().length >= 2 && hasIdentifier && !isPending;
 
   return (
     <>
       <div className="flex flex-col gap-1.5">
         <Field
-          label="Full name"
+          label={tr("Full name")}
           autoComplete="name"
-          placeholder="Enter your full name"
+          placeholder={tr("Enter your full name")}
           value={fullName}
           onChange={(event) => onFullNameChange(event.target.value)}
         />
@@ -56,21 +57,25 @@ export function StepDetails({
       ) : (
         <div className="flex flex-col gap-1.5">
           <Field
-            label="Email"
+            label={tr("Email")}
             type="email"
             autoComplete="email"
             placeholder="you@email.com"
             value={email}
             onChange={(event) => onEmailChange(event.target.value)}
           />
-          <p className="text-xs text-text-tertiary">We&apos;ll send a verification code to this email.</p>
+          <p className="text-xs text-text-tertiary">
+            {tr("We'll send a verification code to this email.")}
+          </p>
         </div>
       )}
 
       {error ? <p className="text-xs text-danger">{error}</p> : null}
 
       <Button loading={isPending} disabled={!valid} onClick={onContinue}>
-        Continue with your {CHANNEL_NOUN[channel].address}
+        {tr("Continue with your {address}", {
+          address: CHANNEL_NOUN[channel].address,
+        })}
       </Button>
     </>
   );

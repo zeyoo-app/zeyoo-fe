@@ -1,13 +1,14 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState } from "react";
 
-import { Button } from '@/design-system';
+import { Button } from "@/design-system";
 
-import { CodeInput } from './CodeInput';
-import type { AuthChannel } from './channel';
-import { formatCountdown, retryAfterSeconds } from './retryAfter';
-import { useCooldown } from './useCooldown';
+import { CodeInput } from "./CodeInput";
+import type { AuthChannel } from "./channel";
+import { formatCountdown, retryAfterSeconds } from "./retryAfter";
+import { useCooldown } from "./useCooldown";
+import { tr } from "@/shared/i18n";
 
 /** Matches the server: a new code can be requested 45 seconds after the last one. */
 const RESEND_COOLDOWN_SECONDS = 45;
@@ -36,11 +37,12 @@ export function StepCode({
   onResend,
   isResending = false,
   resent = false,
-  channel = 'email',
+  channel = "email",
   onUseDifferentIdentifier,
 }: StepCodeProps) {
-  const [code, setCode] = useState('');
-  const identifierLabel = channel === 'email' ? 'email address' : 'phone number';
+  const [code, setCode] = useState("");
+  const identifierLabel =
+    channel === "email" ? "email address" : "phone number";
   const { remaining, start } = useCooldown();
   const waitSeconds = retryAfterSeconds(error);
 
@@ -57,7 +59,7 @@ export function StepCode({
   // A new code makes the digits typed for the old one meaningless, so start empty.
   const handleResend = () => {
     if (remaining > 0) return;
-    setCode('');
+    setCode("");
     start(RESEND_COOLDOWN_SECONDS);
     onResend?.();
   };
@@ -72,37 +74,49 @@ export function StepCode({
         error={error != null && waitSeconds === null}
       />
 
-      {error && waitSeconds === null ? <p className="text-xs text-danger">{error}</p> : null}
-      {resent ? <p className="text-xs text-green-text">A new code is on its way.</p> : null}
+      {error && waitSeconds === null ? (
+        <p className="text-xs text-danger">{error}</p>
+      ) : null}
+      {resent ? (
+        <p className="text-xs text-green-text">
+          {tr("A new code is on its way.")}
+        </p>
+      ) : null}
 
-      <Button loading={isPending} disabled={code.length < 6 || isPending} onClick={() => onVerify(code)}>
-        Verify
+      <Button
+        loading={isPending}
+        disabled={code.length < 6 || isPending}
+        onClick={() => onVerify(code)}
+      >
+        {tr("Verify")}
       </Button>
 
       <div className="flex flex-col items-center">
         {onResend ? (
           <button
             type="button"
-            aria-label="Resend the verification code"
+            aria-label={tr("Resend the verification code")}
             disabled={isResending || remaining > 0}
             onClick={handleResend}
             className="px-2 py-3 text-[13px] font-semibold text-text underline underline-offset-2 disabled:opacity-60"
           >
             {isResending
-              ? 'Sending…'
+              ? tr("Sending…")
               : remaining > 0
-                ? `Resend code in ${formatCountdown(remaining)}`
-                : 'Resend code'}
+                ? tr("Resend code in {remaining}", {
+                    remaining: formatCountdown(remaining),
+                  })
+                : tr("Resend code")}
           </button>
         ) : null}
 
         <button
           type="button"
-          aria-label={`Change ${identifierLabel}`}
+          aria-label={tr("Change {identifierLabel}", { identifierLabel })}
           onClick={onUseDifferentIdentifier}
           className="px-2 py-3 text-[13px] font-semibold text-text underline underline-offset-2"
         >
-          Change {identifierLabel}
+          {tr("Change {identifierLabel}", { identifierLabel })}
         </button>
       </div>
     </>

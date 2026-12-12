@@ -1,12 +1,13 @@
-'use client';
+"use client";
 
-import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 
-import { useApi } from '@/shared/api';
+import { useApi } from "@/shared/api";
+import { tr } from "@/shared/i18n";
 
-const APP_CONNECT_URL = 'zeyoo://connect';
+const APP_CONNECT_URL = "zeyoo://connect";
 
 /**
  * Where Instagram and TikTok send a creator after they authorise. The signed `state`
@@ -26,20 +27,20 @@ export default function Page() {
 
     (async () => {
       const params = new URLSearchParams(window.location.search);
-      const code = params.get('code');
-      const state = params.get('state');
-      if (!code || !state || params.get('error')) {
+      const code = params.get("code");
+      const state = params.get("state");
+      if (!code || !state || params.get("error")) {
         setFailed(true);
         return;
       }
-      if (clientFromState(state) === 'app') {
+      if (clientFromState(state) === "app") {
         setReturningToApp(true);
         window.location.replace(`${APP_CONNECT_URL}?${params.toString()}`);
         return;
       }
       try {
         await api.completePlatformConnection({ code, state });
-        router.replace('/creator/connected-accounts');
+        router.replace("/creator/connected-accounts");
       } catch {
         setFailed(true);
       }
@@ -50,24 +51,30 @@ export default function Page() {
     <main className="flex min-h-dvh items-center justify-center p-6 text-center text-sm text-text">
       {failed ? (
         <p>
-          We couldn&apos;t connect your account.{' '}
+          {tr("We couldn't connect your account.")}{" "}
           <Link href="/creator/connected-accounts" className="underline">
-            Back to connected accounts
+            {tr("Back to connected accounts")}
           </Link>
         </p>
       ) : (
-        <p>{returningToApp ? 'Returning to the Zeyoo app…' : 'Connecting your account…'}</p>
+        <p>
+          {returningToApp
+            ? tr("Returning to the Zeyoo app…")
+            : tr("Connecting your account…")}
+        </p>
       )}
     </main>
   );
 }
 
 /** The state is `base64url(json).signature`; the payload is readable, the signature is checked server-side. */
-function clientFromState(state: string): 'web' | 'app' {
+function clientFromState(state: string): "web" | "app" {
   try {
-    const payload = JSON.parse(atob(state.split('.')[0].replace(/-/g, '+').replace(/_/g, '/')));
-    return payload.client === 'app' ? 'app' : 'web';
+    const payload = JSON.parse(
+      atob(state.split(".")[0].replace(/-/g, "+").replace(/_/g, "/")),
+    );
+    return payload.client === "app" ? "app" : "web";
   } catch {
-    return 'web';
+    return "web";
   }
 }

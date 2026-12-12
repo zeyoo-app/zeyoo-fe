@@ -1,15 +1,16 @@
-'use client';
+"use client";
 
-import { Button, Field, SegmentedToggle } from '@/design-system';
-import type { Role } from '@/shared/api';
-import { isCompletePhone } from '@/shared/format/phone';
+import { Button, Field, SegmentedToggle } from "@/design-system";
+import type { Role } from "@/shared/api";
+import { isCompletePhone } from "@/shared/format/phone";
 
-import { AuthChannelSwitch } from './AuthChannelSwitch';
-import type { AuthChannel } from './channel';
-import { OrDivider } from './AuthShell';
-import { PhoneInput } from './PhoneInput';
-import { ROLE_OPTIONS } from './roleOptions';
-import { SocialAuthButtons } from './SocialAuthButtons';
+import { AuthChannelSwitch } from "./AuthChannelSwitch";
+import type { AuthChannel } from "./channel";
+import { OrDivider } from "./AuthShell";
+import { PhoneInput } from "./PhoneInput";
+import { ROLE_OPTIONS } from "./roleOptions";
+import { SocialAuthButtons } from "./SocialAuthButtons";
+import { tr } from "@/shared/i18n";
 
 interface StepAccountProps {
   role: Role;
@@ -35,8 +36,8 @@ export function StepAccount({
   onPhoneChange,
   onContinue,
 }: StepAccountProps) {
-  const isPhone = channel === 'phone';
-  const canContinue = isPhone ? isCompletePhone(phone) : email.includes('@');
+  const isPhone = channel === "phone";
+  const canContinue = isPhone ? isCompletePhone(phone) : email.includes("@");
 
   return (
     <>
@@ -58,7 +59,7 @@ export function StepAccount({
         <PhoneInput value={phone} onChange={onPhoneChange} />
       ) : (
         <Field
-          label="Email"
+          label={tr("Email")}
           type="email"
           autoComplete="email"
           placeholder="you@email.com"
@@ -68,7 +69,7 @@ export function StepAccount({
       )}
 
       <Button disabled={!canContinue} onClick={onContinue}>
-        Continue
+        {tr("Continue")}
       </Button>
     </>
   );

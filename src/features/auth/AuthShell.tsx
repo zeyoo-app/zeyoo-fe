@@ -1,18 +1,27 @@
-import Link from 'next/link';
-import type { ReactNode } from 'react';
+import Link from "next/link";
+import type { ReactNode } from "react";
 
-import { Logo } from '@/design-system';
+import { Logo } from "@/design-system";
+import { tr } from "@/shared/i18n";
 
 /** Centered card layout shared by every auth screen. */
-export function AuthShell({ children, tagline }: { children: ReactNode; tagline?: string }) {
+export function AuthShell({
+  children,
+  tagline,
+}: {
+  children: ReactNode;
+  tagline?: string;
+}) {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center bg-bg px-4 py-10">
       <div className="w-full max-w-sm">
         <div className="mb-8 flex flex-col items-center gap-3 text-center">
-          <Link href="/" aria-label="Zeyoo home">
+          <Link href="/" aria-label={tr("Zeyoo home")}>
             <Logo height={30} />
           </Link>
-          {tagline ? <p className="text-sm text-text-muted">{tagline}</p> : null}
+          {tagline ? (
+            <p className="text-sm text-text-muted">{tagline}</p>
+          ) : null}
         </div>
         <div className="flex flex-col gap-4">{children}</div>
       </div>
@@ -29,7 +38,7 @@ export function AuthTopShell({ children }: { children: ReactNode }) {
   return (
     <main className="flex min-h-dvh flex-col bg-bg px-4 py-12">
       <div className="mx-auto flex w-full max-w-sm flex-1 flex-col gap-4">
-        <Link href="/" aria-label="Zeyoo home" className="w-fit">
+        <Link href="/" aria-label={tr("Zeyoo home")} className="w-fit">
           <Logo height={37} />
         </Link>
         {children}

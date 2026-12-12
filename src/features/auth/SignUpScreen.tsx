@@ -1,32 +1,33 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 
-import type { Role, Session } from '@/shared/api';
-import { routeForSession } from '@/shared/auth';
-import { normalizePhone } from '@/shared/format/phone';
+import type { Role, Session } from "@/shared/api";
+import { routeForSession } from "@/shared/auth";
+import { normalizePhone } from "@/shared/format/phone";
 
-import { AuthTopShell } from './AuthShell';
-import { StepAccount } from './StepAccount';
-import { StepCode } from './StepCode';
-import { StepDetails } from './StepDetails';
-import { StepHeader } from './StepHeader';
-import { CHANNEL_NOUN, type AuthChannel } from './channel';
-import { useSignIn } from './hooks';
-import { clearSignUpHandoff, handedOffToSignUp } from './signUpHandoff';
+import { AuthTopShell } from "./AuthShell";
+import { StepAccount } from "./StepAccount";
+import { StepCode } from "./StepCode";
+import { StepDetails } from "./StepDetails";
+import { StepHeader } from "./StepHeader";
+import { CHANNEL_NOUN, type AuthChannel } from "./channel";
+import { useSignIn } from "./hooks";
+import { clearSignUpHandoff, handedOffToSignUp } from "./signUpHandoff";
+import { tr } from "@/shared/i18n";
 
 const TOTAL_STEPS = 3;
 
 const DETAILS_COPY: Record<Role, { title: string; subtitle: string }> = {
   brand: {
-    title: 'Create Brand Account',
-    subtitle: 'Create your account to launch campaigns and reward creators.',
+    title: "Create Brand Account",
+    subtitle: "Create your account to launch campaigns and reward creators.",
   },
   creator: {
-    title: 'Create Creator Account',
-    subtitle: 'Create your account to get paid by the brands you love.',
+    title: "Create Creator Account",
+    subtitle: "Create your account to get paid by the brands you love.",
   },
 };
 
@@ -45,19 +46,25 @@ export function SignUpScreen() {
     isPending,
     error,
     notice,
-  } = useSignIn({ navigate: false, intent: 'sign_up' });
+  } = useSignIn({ navigate: false, intent: "sign_up" });
   // An email or number sign-in found no account for arrives already filled in.
   const [handoff] = useState(handedOffToSignUp);
   useEffect(() => clearSignUpHandoff(), []);
   const [step, setStep] = useState(1);
-  const [role, setRole] = useState<Role>('brand');
-  const [channel, setChannel] = useState<AuthChannel>(handoff?.channel ?? 'email');
-  const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState(handoff?.channel === 'email' ? handoff.value : '');
-  const [phone, setPhone] = useState(handoff?.channel === 'phone' ? handoff.value : '');
+  const [role, setRole] = useState<Role>("brand");
+  const [channel, setChannel] = useState<AuthChannel>(
+    handoff?.channel ?? "email",
+  );
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState(
+    handoff?.channel === "email" ? handoff.value : "",
+  );
+  const [phone, setPhone] = useState(
+    handoff?.channel === "phone" ? handoff.value : "",
+  );
   const [awaitingCode, setAwaitingCode] = useState(false);
 
-  const isPhone = channel === 'phone';
+  const isPhone = channel === "phone";
 
   function switchChannel(next: AuthChannel) {
     setChannel(next);
@@ -68,12 +75,16 @@ export function SignUpScreen() {
     const result = isPhone
       ? await requestPhoneCode(normalizePhone(phone))
       : await requestCode(email.trim());
-    if (result === 'sent') setAwaitingCode(true);
+    if (result === "sent") setAwaitingCode(true);
   }
 
   function enterApp(session: Session) {
     const path = routeForSession(session);
-    router.replace(path.endsWith('/setup') ? `${path}?name=${encodeURIComponent(fullName.trim())}` : path);
+    router.replace(
+      path.endsWith("/setup")
+        ? `${path}?name=${encodeURIComponent(fullName.trim())}`
+        : path,
+    );
   }
 
   return (
@@ -89,16 +100,27 @@ export function SignUpScreen() {
           step === 1
             ? undefined
             : awaitingCode
-              ? `Verify your ${isPhone ? 'phone number' : 'email'}`
+              ? tr("Verify your {value}", {
+                  value: isPhone ? tr("phone number") : "email",
+                })
               : DETAILS_COPY[role].title
         }
         subtitle={
           step === 1
             ? handoff
-              ? `This ${CHANNEL_NOUN[handoff.channel].address} isn't registered yet. Choose an account type to create your account.`
-              : 'Get paid to create. Get campaigns done.'
+              ? tr(
+                  "This {address} isn't registered yet. Choose an account type to create your account.",
+                  { address: CHANNEL_NOUN[handoff.channel].address },
+                )
+              : tr("Get paid to create. Get campaigns done.")
             : awaitingCode
-              ? `${notice ?? `We sent a 6-digit code to ${isPhone ? normalizePhone(phone) : email.trim()}.`} Enter it below.`
+              ? tr("{value} Enter it below.", {
+                  value:
+                    notice ??
+                    tr("We sent a 6-digit code to {value}.", {
+                      value: isPhone ? normalizePhone(phone) : email.trim(),
+                    }),
+                })
               : DETAILS_COPY[role].subtitle
         }
       />
@@ -127,7 +149,9 @@ export function SignUpScreen() {
           isPending={isPending}
           error={error}
           onResend={() =>
-            void (isPhone ? requestPhoneCode(normalizePhone(phone)) : requestCode(email.trim()))
+            void (isPhone
+              ? requestPhoneCode(normalizePhone(phone))
+              : requestCode(email.trim()))
           }
           onUseDifferentIdentifier={() => setAwaitingCode(false)}
         />
@@ -149,11 +173,13 @@ export function SignUpScreen() {
       {step === 1 ? (
         <Link
           href="/sign-in"
-          aria-label="New here? Creating an account takes 30 seconds. Sign in."
+          aria-label={tr(
+            "New here? Creating an account takes 30 seconds. Sign in.",
+          )}
           className="self-center p-2 text-center text-xs text-text-muted"
         >
-          New here? Creating an account takes 30 seconds…{' '}
-          <span className="font-medium text-green-text">Sign in</span>
+          {tr("New here? Creating an account takes 30 seconds…")}{" "}
+          <span className="font-medium text-green-text">{tr("Sign in")}</span>
         </Link>
       ) : null}
     </AuthTopShell>

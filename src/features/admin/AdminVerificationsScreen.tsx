@@ -1,14 +1,24 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import Link from 'next/link';
+import { useState } from "react";
+import Link from "next/link";
 
-import { AsyncContent, Badge, Button, Card, EmptyState, Modal, Textarea, useConfirm } from '@/design-system';
-import type { AdminVerification } from '@/shared/api';
+import {
+  AsyncContent,
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  Modal,
+  Textarea,
+  useConfirm,
+} from "@/design-system";
+import type { AdminVerification } from "@/shared/api";
 
-import { AdminPageHeader, Pager } from './DataTable';
-import { formatDateTime } from './format';
-import { useAdminVerifications, useReviewVerification } from './hooks';
+import { AdminPageHeader, Pager } from "./DataTable";
+import { formatDateTime } from "./format";
+import { useAdminVerifications, useReviewVerification } from "./hooks";
+import { tr } from "@/shared/i18n";
 
 export function AdminVerificationsScreen() {
   const [page, setPage] = useState(1);
@@ -16,13 +26,15 @@ export function AdminVerificationsScreen() {
   const review = useReviewVerification();
   const confirm = useConfirm();
   const [rejecting, setRejecting] = useState<AdminVerification | null>(null);
-  const [note, setNote] = useState('');
+  const [note, setNote] = useState("");
 
   const approve = async (item: AdminVerification) => {
     const confirmed = await confirm({
-      title: 'Verify this creator?',
-      message: `${item.displayName} gets a verified badge that brands can see.`,
-      confirmLabel: 'Verify',
+      title: tr("Verify this creator?"),
+      message: tr("{displayName} gets a verified badge that brands can see.", {
+        displayName: item.displayName,
+      }),
+      confirmLabel: tr("Verify"),
     });
     if (confirmed) review.mutate({ userId: item.userId, approve: true });
   };
@@ -30,18 +42,29 @@ export function AdminVerificationsScreen() {
   return (
     <>
       <AdminPageHeader
-        title="Verifications"
-        subtitle="Creators asking for a verified badge. Check that their connected accounts look genuine before approving; a rejection note is shown to the creator."
+        title={tr("Verifications")}
+        subtitle={tr(
+          "Creators asking for a verified badge. Check that their connected accounts look genuine before approving; a rejection note is shown to the creator.",
+        )}
       />
       {review.error ? (
         <p className="mb-3 text-sm text-danger">
-          {review.error instanceof Error ? review.error.message : 'Could not save the decision.'}
+          {review.error instanceof Error
+            ? review.error.message
+            : tr("Could not save the decision.")}
         </p>
       ) : null}
-      <AsyncContent isLoading={query.isLoading} isError={query.isError} data={query.data}>
+      <AsyncContent
+        isLoading={query.isLoading}
+        isError={query.isError}
+        data={query.data}
+      >
         {(result) =>
           result.items.length === 0 ? (
-            <EmptyState title="Nothing waiting" description="New verification requests appear here." />
+            <EmptyState
+              title={tr("Nothing waiting")}
+              description={tr("New verification requests appear here.")}
+            />
           ) : (
             <>
               <div className="flex flex-col gap-3">
@@ -56,25 +79,39 @@ export function AdminVerificationsScreen() {
                           {item.displayName}
                         </Link>
                         <p className="text-xs text-text-muted">
-                          @{item.username} · {item.email ?? 'no email'}
-                          {item.country ? ` · ${item.country}` : ''}
+                          @{item.username} · {item.email ?? tr("no email")}
+                          {item.country ? ` · ${item.country}` : ""}
                         </p>
                       </div>
-                      <p className="text-xs text-text-muted">Requested {formatDateTime(item.requestedAt)}</p>
+                      <p className="text-xs text-text-muted">
+                        {tr("Requested {requestedAt}", {
+                          requestedAt: formatDateTime(item.requestedAt),
+                        })}
+                      </p>
                     </div>
-                    {item.headline ? <p className="text-sm text-text-muted">{item.headline}</p> : null}
-                    {item.bio ? <p className="line-clamp-3 text-sm text-text">{item.bio}</p> : null}
+                    {item.headline ? (
+                      <p className="text-sm text-text-muted">{item.headline}</p>
+                    ) : null}
+                    {item.bio ? (
+                      <p className="line-clamp-3 text-sm text-text">
+                        {item.bio}
+                      </p>
+                    ) : null}
                     <div className="flex flex-wrap gap-2">
                       {item.accounts.length === 0 ? (
-                        <Badge tone="warning">No connected accounts</Badge>
+                        <Badge tone="warning">
+                          {tr("No connected accounts")}
+                        </Badge>
                       ) : (
                         item.accounts.map((account) => (
                           <Badge
                             key={`${account.platform}-${account.handle}`}
-                            tone={account.verified ? 'success' : 'neutral'}
+                            tone={account.verified ? "success" : "neutral"}
                           >
                             {account.platform.toLowerCase()} @{account.handle}
-                            {account.verified ? ' · proven' : ' · unproven'}
+                            {account.verified
+                              ? tr(" · proven")
+                              : tr(" · unproven")}
                           </Badge>
                         ))
                       )}
@@ -86,34 +123,50 @@ export function AdminVerificationsScreen() {
                         loading={review.isPending}
                         onClick={() => approve(item)}
                       >
-                        Verify
+                        {tr("Verify")}
                       </Button>
                       <Button
                         size="sm"
                         variant="danger"
                         fullWidth={false}
                         onClick={() => {
-                          setNote('');
+                          setNote("");
                           setRejecting(item);
                         }}
                       >
-                        Reject
+                        {tr("Reject")}
                       </Button>
                     </div>
                   </Card>
                 ))}
               </div>
-              <Pager page={result.page} pageSize={result.pageSize} total={result.total} onPage={setPage} />
+              <Pager
+                page={result.page}
+                pageSize={result.pageSize}
+                total={result.total}
+                onPage={setPage}
+              />
             </>
           )
         }
       </AsyncContent>
 
-      <Modal open={Boolean(rejecting)} onClose={() => setRejecting(null)} title="Reject verification">
+      <Modal
+        open={Boolean(rejecting)}
+        onClose={() => setRejecting(null)}
+        title={tr("Reject verification")}
+      >
         <p className="text-sm text-text-muted">
-          Tell {rejecting?.displayName} what to fix. They can request again afterwards.
+          {tr(
+            "Tell {displayName} what to fix. They can request again afterwards.",
+            { displayName: rejecting?.displayName },
+          )}
         </p>
-        <Textarea placeholder="Reason" value={note} onChange={(event) => setNote(event.target.value)} />
+        <Textarea
+          placeholder={tr("Reason")}
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+        />
         <Button
           variant="danger"
           disabled={note.trim().length < 5}
@@ -126,7 +179,7 @@ export function AdminVerificationsScreen() {
             );
           }}
         >
-          Reject request
+          {tr("Reject request")}
         </Button>
       </Modal>
     </>

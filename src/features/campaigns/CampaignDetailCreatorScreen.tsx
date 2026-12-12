@@ -1,25 +1,36 @@
-'use client';
+"use client";
 
-import { useRouter } from 'next/navigation';
-import { ChevronRight } from 'lucide-react';
+import { useRouter } from "next/navigation";
+import { ChevronRight } from "lucide-react";
 
-import { AsyncContent, Badge, Card } from '@/design-system';
-import type { Campaign } from '@/shared/api';
-import { BackButton } from '@/shared/nav/BackButton';
-import { formatMoney, formatCampaignReward } from '@/shared/money/money';
+import { AsyncContent, Badge, Card } from "@/design-system";
+import type { Campaign } from "@/shared/api";
+import { BackButton } from "@/shared/nav/BackButton";
+import { formatMoney, formatCampaignReward } from "@/shared/money/money";
 
-import { CampaignCover } from './CampaignCover';
-import { ContentIdeasCard } from './ContentIdeasCard';
+import { CampaignCover } from "./CampaignCover";
+import { ContentIdeasCard } from "./ContentIdeasCard";
 import {
   CampaignAboutSection,
   CampaignBriefSection,
   CampaignReferencesSection,
   CampaignRequirementsSection,
-} from './CampaignInfoSections';
-import { useCampaign } from './hooks';
-import { ParticipationSection } from './ParticipationSection';
+} from "./CampaignInfoSections";
+import { useCampaign } from "./hooks";
+import { ParticipationSection } from "./ParticipationSection";
+import {
+  JoinedBanner,
+  PerkParticipationSection,
+  PerkRewardCard,
+} from "../perks/PerkCampaignParts";
+import { PerkPill } from "../perks/ui";
+import { tr } from "@/shared/i18n";
 
-export function CampaignDetailCreatorScreen({ campaignId }: { campaignId: string }) {
+export function CampaignDetailCreatorScreen({
+  campaignId,
+}: {
+  campaignId: string;
+}) {
   const query = useCampaign(campaignId);
   const router = useRouter();
   return (
@@ -27,10 +38,18 @@ export function CampaignDetailCreatorScreen({ campaignId }: { campaignId: string
       <div className="mb-4">
         {/* Opened straight from a link there's no page to go back to, so it leads to Discover. */}
         <BackButton
-          onPress={() => (window.history.length > 1 ? router.back() : router.push('/creator/discover'))}
+          onPress={() =>
+            window.history.length > 1
+              ? router.back()
+              : router.push("/creator/discover")
+          }
         />
       </div>
-      <AsyncContent isLoading={query.isLoading} isError={query.isError} data={query.data}>
+      <AsyncContent
+        isLoading={query.isLoading}
+        isError={query.isError}
+        data={query.data}
+      >
         {(campaign) => <CampaignDetail campaign={campaign} />}
       </AsyncContent>
     </>
@@ -42,24 +61,43 @@ function CampaignDetail({ campaign }: { campaign: Campaign }) {
 
   return (
     <>
-      <CampaignCover platform={campaign.platform} imageUrl={campaign.coverImageUrl} className="mb-5 h-40 rounded-2xl" />
+      <CampaignCover
+        platform={campaign.platform}
+        imageUrl={campaign.coverImageUrl}
+        className="mb-5 h-40 rounded-2xl"
+      />
 
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-semibold text-text">{campaign.title}</h1>
+          <h1 className="font-display text-2xl font-semibold text-text">
+            {campaign.title}
+          </h1>
           <p className="mt-0.5 text-text-muted">{campaign.brandName}</p>
         </div>
-        <Badge tone="success" className="font-numeric">
-          {formatCampaignReward(campaign)}
-        </Badge>
+        {campaign.perk ? (
+          <PerkPill title={campaign.perk.title} className="max-w-[45%]" />
+        ) : (
+          <Badge tone="success" className="font-numeric">
+            {formatCampaignReward(campaign)}
+          </Badge>
+        )}
       </div>
 
-      <Card className="mt-5">
-        <div className="flex items-center justify-between text-sm">
-          <span className="text-text-muted">Max you can earn</span>
-          <span className="font-numeric text-text">{formatMoney(campaign.perCreatorCap)}</span>
-        </div>
-      </Card>
+      {campaign.kind === "perk" ? (
+        <>
+          <JoinedBanner campaign={campaign} />
+          <PerkRewardCard campaign={campaign} />
+        </>
+      ) : (
+        <Card className="mt-5">
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-text-muted">{tr("Max you can earn")}</span>
+            <span className="font-numeric text-text">
+              {formatMoney(campaign.perCreatorCap)}
+            </span>
+          </div>
+        </Card>
+      )}
 
       <CampaignBriefSection campaign={campaign} />
       <CampaignRequirementsSection campaign={campaign} />
@@ -69,17 +107,30 @@ function CampaignDetail({ campaign }: { campaign: Campaign }) {
 
       <button
         type="button"
-        onClick={() => router.push(`/creator/campaigns/${campaign.id}/submissions`)}
+        onClick={() =>
+          router.push(`/creator/campaigns/${campaign.id}/submissions`)
+        }
         className="mt-8 flex w-full items-center gap-3 rounded-2xl border border-border bg-surface p-5 text-start transition-colors hover:bg-surface-hover"
       >
         <div className="min-w-0 flex-1">
-          <h2 className="font-display text-lg font-semibold text-text">See Community Submissions</h2>
-          <p className="text-sm text-text-muted">Get inspired by other creators&apos; videos</p>
+          <h2 className="font-display text-lg font-semibold text-text">
+            {tr("See Community Submissions")}
+          </h2>
+          <p className="text-sm text-text-muted">
+            {tr("Get inspired by other creators' videos")}
+          </p>
         </div>
-        <ChevronRight className="size-[22px] shrink-0 text-text-muted" aria-hidden />
+        <ChevronRight
+          className="size-[22px] shrink-0 text-text-muted"
+          aria-hidden
+        />
       </button>
 
-      <ParticipationSection campaign={campaign} />
+      {campaign.kind === "perk" ? (
+        <PerkParticipationSection campaign={campaign} />
+      ) : (
+        <ParticipationSection campaign={campaign} />
+      )}
     </>
   );
 }

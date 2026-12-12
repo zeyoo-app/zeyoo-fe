@@ -1,16 +1,19 @@
-'use client';
+"use client";
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, Copy, RotateCcw, Sparkles } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Check, Copy, RotateCcw, Sparkles } from "lucide-react";
 
-import { Button, Card, Field, Skeleton } from '@/design-system';
-import { AiDisclosure, AiErrorNotice, AiProgress } from '@/shared/ai/AiStatus';
-import { loadSavedIdeas, saveIdeas } from '@/shared/ai/savedContentIdeas';
-import { useAiStream } from '@/shared/ai/useAiStream';
-import { useAuthStore } from '@/shared/auth/authStore';
-import { useApi } from '@/shared/api';
-import type { AiContentIdea, AiIdeasRequest, AiIdeasResult, AiPartial } from '@/shared/api';
-import { useI18n } from '@/shared/i18n';
+import { Button, Card, Field, Skeleton } from "@/design-system";
+import { AiDisclosure, AiErrorNotice, AiProgress } from "@/shared/ai/AiStatus";
+import { useAiStream } from "@/shared/ai/useAiStream";
+import { useApi } from "@/shared/api";
+import type {
+  AiContentIdea,
+  AiIdeasRequest,
+  AiIdeasResult,
+  AiPartial,
+} from "@/shared/api";
+import { useI18n, tr } from "@/shared/i18n";
 
 const IDEA_COUNT = 3;
 
@@ -18,57 +21,72 @@ const IDEA_COUNT = 3;
 export function ContentIdeasCard({ campaignId }: { campaignId: string }) {
   const api = useApi();
   const { locale } = useI18n();
-  const userId = useAuthStore((state) => state.session?.userId);
-  const [focus, setFocus] = useState('');
+  const [focus, setFocus] = useState("");
   const run = useCallback(
-    (input: AiIdeasRequest, options: Parameters<typeof api.streamContentIdeas>[1]) => api.streamContentIdeas(input, options),
+    (
+      input: AiIdeasRequest,
+      options: Parameters<typeof api.streamContentIdeas>[1],
+    ) => api.streamContentIdeas(input, options),
     [api],
   );
   const stream = useAiStream<AiIdeasRequest, AiIdeasResult>(run);
   const { restore } = stream;
-  const lastInput = useRef<AiIdeasRequest | null>(null);
-  const savedResult = useRef<AiIdeasResult | null>(null);
+  const [loadingSaved, setLoadingSaved] = useState(true);
+  const started = useRef(false);
   const generate = () => {
-    const input = { campaignId, focus: focus.trim(), language: locale };
-    lastInput.current = input;
-    void stream.start(input);
+    started.current = true;
+    void stream.start({ campaignId, focus: focus.trim(), language: locale });
   };
 
-  // Bring back ideas generated on an earlier visit instead of spending credits again.
+  // The server keeps the last ideas generated for this campaign, so they come back
+  // on any device without spending credits on another run.
   useEffect(() => {
-    if (!userId) return;
-    const saved = loadSavedIdeas(userId, campaignId);
-    if (!saved) return;
-    lastInput.current = saved.input;
-    savedResult.current = saved.result;
-    restore(saved.result, saved.input);
-  }, [userId, campaignId, restore]);
+    let active = true;
+    api
+      .getSavedContentIdeas(campaignId)
+      .then((saved) => {
+        // A run the creator started meanwhile wins over the saved set.
+        if (!active || !saved || started.current) return;
+        setFocus(saved.input.focus ?? "");
+        restore(saved.result, saved.input);
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (active) setLoadingSaved(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [api, campaignId, restore]);
 
-  // Keep each finished set so leaving the page doesn't lose it.
-  useEffect(() => {
-    const result = stream.result;
-    if (!userId || stream.status !== 'done' || !result) return;
-    if (!lastInput.current || result === savedResult.current) return;
-    savedResult.current = result;
-    saveIdeas(userId, campaignId, lastInput.current, result);
-  }, [userId, campaignId, stream.status, stream.result]);
-
-  const ideas: AiPartial<AiContentIdea>[] = (stream.result?.ideas ?? stream.partial?.ideas ?? []).filter(
-    (idea): idea is AiPartial<AiContentIdea> => Boolean(idea),
-  );
-  const writing = stream.status === 'streaming';
-  const showIdeas = writing || stream.status === 'done';
+  const ideas: AiPartial<AiContentIdea>[] = (
+    stream.result?.ideas ??
+    stream.partial?.ideas ??
+    []
+  ).filter((idea): idea is AiPartial<AiContentIdea> => Boolean(idea));
+  const writing = stream.status === "streaming";
+  const showIdeas = writing || stream.status === "done";
 
   return (
     <section className="mt-8" aria-labelledby="content-ideas-heading">
       <div className="mb-3 flex items-center gap-2">
         <Sparkles className="size-5 text-green-text" aria-hidden />
-        <h2 id="content-ideas-heading" className="font-display text-lg font-semibold text-text">
-          Need ideas?
+        <h2
+          id="content-ideas-heading"
+          className="font-display text-lg font-semibold text-text"
+        >
+          {tr("Need ideas?")}
         </h2>
       </div>
       <Card className="flex flex-col gap-4">
-        {stream.status === 'idle' || stream.status === 'cancelled' || stream.status === 'error' ? (
+        {loadingSaved && stream.status === "idle" ? (
+          <div className="flex flex-col gap-2" aria-busy>
+            <Skeleton className="h-4 w-3/4" />
+            <Skeleton className="h-10 w-full" />
+          </div>
+        ) : stream.status === "idle" ||
+          stream.status === "cancelled" ||
+        stream.status === "error" ? (
           <form
             className="flex flex-col gap-3"
             onSubmit={(event) => {
@@ -77,26 +95,46 @@ export function ContentIdeasCard({ campaignId }: { campaignId: string }) {
             }}
           >
             <p className="text-sm text-text-muted">
-              Get {IDEA_COUNT} post ideas written for this campaign&apos;s brief and rules, each with a hook and talking points.
+              {tr(
+                "Get {IDEA_COUNT} post ideas written for this campaign's brief and rules, each with a hook and talking points.",
+                { IDEA_COUNT },
+              )}
             </p>
             <Field
-              label="Your angle (optional)"
-              placeholder="e.g. quick comedy skits, morning routines"
+              label={tr("Your angle (optional)")}
+              placeholder={tr("e.g. quick comedy skits, morning routines")}
               maxLength={300}
               value={focus}
               onChange={(event) => setFocus(event.target.value)}
             />
-            {stream.status === 'error' && stream.error ? (
-              <AiErrorNotice message={stream.error.message} onRetry={stream.error.retryable ? generate : undefined} />
+            {stream.status === "error" && stream.error ? (
+              <AiErrorNotice
+                message={stream.error.message}
+                onRetry={stream.error.retryable ? generate : undefined}
+              />
             ) : null}
-            {stream.status === 'cancelled' ? <p className="text-sm text-text-muted">Stopped.</p> : null}
-            <Button type="submit" variant="secondary" fullWidth={false} className="self-start">
-              <Sparkles className="size-4" aria-hidden /> Get content ideas
+            {stream.status === "cancelled" ? (
+              <p className="text-sm text-text-muted">{tr("Stopped.")}</p>
+            ) : null}
+            <Button
+              type="submit"
+              variant="secondary"
+              fullWidth={false}
+              className="self-start"
+            >
+              <Sparkles className="size-4" aria-hidden />{" "}
+              {tr("Get content ideas")}
             </Button>
           </form>
         ) : null}
 
-        {writing ? <AiProgress stage={stream.stage} tools={stream.tools} onCancel={stream.cancel} /> : null}
+        {writing ? (
+          <AiProgress
+            stage={stream.stage}
+            tools={stream.tools}
+            onCancel={stream.cancel}
+          />
+        ) : null}
 
         {showIdeas ? (
           <ol className="flex flex-col gap-3" aria-busy={writing}>
@@ -104,25 +142,41 @@ export function ContentIdeasCard({ campaignId }: { campaignId: string }) {
               <IdeaItem key={index} idea={idea} number={index + 1} />
             ))}
             {writing
-              ? Array.from({ length: Math.max(0, IDEA_COUNT - ideas.length) }, (_, index) => (
-                  <li key={`pending-${index}`} className="flex flex-col gap-2 rounded-xl border border-border p-4">
-                    <Skeleton className="h-4 w-1/2" />
-                    <Skeleton className="h-4 w-full" />
-                  </li>
-                ))
+              ? Array.from(
+                  { length: Math.max(0, IDEA_COUNT - ideas.length) },
+                  (_, index) => (
+                    <li
+                      key={`pending-${index}`}
+                      className="flex flex-col gap-2 rounded-xl border border-border p-4"
+                    >
+                      <Skeleton className="h-4 w-1/2" />
+                      <Skeleton className="h-4 w-full" />
+                    </li>
+                  ),
+                )
               : null}
           </ol>
         ) : null}
 
-        {stream.status === 'done' ? (
+        {stream.status === "done" ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <AiDisclosure />
             <div className="flex gap-2">
-              <Button variant="secondary" size="sm" fullWidth={false} onClick={stream.retry}>
-                <RotateCcw className="size-4" aria-hidden /> New ideas
+              <Button
+                variant="secondary"
+                size="sm"
+                fullWidth={false}
+                onClick={stream.retry}
+              >
+                <RotateCcw className="size-4" aria-hidden /> {tr("New ideas")}
               </Button>
-              <Button variant="ghost" size="sm" fullWidth={false} onClick={stream.reset}>
-                Change angle
+              <Button
+                variant="ghost"
+                size="sm"
+                fullWidth={false}
+                onClick={stream.reset}
+              >
+                {tr("Change angle")}
               </Button>
             </div>
           </div>
@@ -132,13 +186,26 @@ export function ContentIdeasCard({ campaignId }: { campaignId: string }) {
   );
 }
 
-function IdeaItem({ idea, number }: { idea: AiPartial<AiContentIdea>; number: number }) {
+function IdeaItem({
+  idea,
+  number,
+}: {
+  idea: AiPartial<AiContentIdea>;
+  number: number;
+}) {
   const [copied, setCopied] = useState(false);
-  const points = (idea.talkingPoints ?? []).filter((point): point is string => Boolean(point));
+  const points = (idea.talkingPoints ?? []).filter((point): point is string =>
+    Boolean(point),
+  );
   const copy = async () => {
-    const text = [idea.title, idea.hook && `Hook: ${idea.hook}`, ...points.map((point) => `- ${point}`), idea.format && `Format: ${idea.format}`]
+    const text = [
+      idea.title,
+      idea.hook && `Hook: ${idea.hook}`,
+      ...points.map((point) => `- ${point}`),
+      idea.format && `Format: ${idea.format}`,
+    ]
       .filter(Boolean)
-      .join('\n');
+      .join("\n");
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
@@ -156,12 +223,14 @@ function IdeaItem({ idea, number }: { idea: AiPartial<AiContentIdea>; number: nu
           {idea.title ?? <Skeleton className="h-4 w-32" />}
         </div>
         {idea.format ? (
-          <span className="shrink-0 rounded-full bg-surface-raised px-2.5 py-1 text-xs text-text-muted">{idea.format}</span>
+          <span className="shrink-0 rounded-full bg-surface-raised px-2.5 py-1 text-xs text-text-muted">
+            {idea.format}
+          </span>
         ) : null}
       </div>
       {idea.hook ? (
         <p className="text-sm text-text">
-          <span className="font-medium text-green-text">Hook: </span>
+          <span className="font-medium text-green-text">{tr("Hook:")} </span>
           {idea.hook}
         </p>
       ) : null}
@@ -177,10 +246,14 @@ function IdeaItem({ idea, number }: { idea: AiPartial<AiContentIdea>; number: nu
           type="button"
           onClick={() => void copy()}
           className="flex items-center gap-1.5 self-start rounded-lg px-2 py-1 text-xs text-text-muted hover:bg-surface-hover"
-          aria-label={`Copy idea ${number}`}
+          aria-label={tr("Copy idea {number}", { number })}
         >
-          {copied ? <Check className="size-3.5 text-green-text" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
-          {copied ? 'Copied' : 'Copy'}
+          {copied ? (
+            <Check className="size-3.5 text-green-text" aria-hidden />
+          ) : (
+            <Copy className="size-3.5" aria-hidden />
+          )}
+          {copied ? tr("Copied") : tr("Copy")}
         </button>
       ) : null}
     </li>

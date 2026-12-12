@@ -1,11 +1,12 @@
-'use client';
+"use client";
 
-import { useRouter } from 'next/navigation';
+import { useRouter } from "next/navigation";
 
-import { Button, Card } from '@/design-system';
-import { platformLabel } from '@/shared/format/platform';
+import { Button, Card } from "@/design-system";
+import { platformLabel } from "@/shared/format/platform";
 
-import { useDeclineInvitation, useMyInvitations } from '../submissions/hooks';
+import { useDeclineInvitation, useMyInvitations } from "../submissions/hooks";
+import { tr } from "@/shared/i18n";
 
 /**
  * Campaign invitations waiting for an answer (contract §1.3). Accepting opens the
@@ -19,26 +20,40 @@ export function InvitationsSection() {
 
   return (
     <section className="mb-6 flex flex-col gap-3">
-      <h2 className="font-display text-lg font-semibold text-text">Invitations ({invitations.data.length})</h2>
+      <h2 className="font-display text-lg font-semibold text-text">
+        {tr("Invitations ({length})", { length: invitations.data.length })}
+      </h2>
       {invitations.data.map((invitation) => {
-        const declining = decline.isPending && decline.variables === invitation.id;
+        const declining =
+          decline.isPending && decline.variables === invitation.id;
         return (
-          <Card key={invitation.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <Card
+            key={invitation.id}
+            className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
+          >
             <div className="min-w-0">
               <p className="text-xs uppercase tracking-wide text-text-tertiary">
-                Invitation · {platformLabel(invitation.platform)}
+                {tr("Invitation · {platform}", {
+                  platform: platformLabel(invitation.platform),
+                })}
               </p>
-              <p className="truncate font-medium text-text">{invitation.campaignTitle}</p>
-              <p className="text-sm text-text-muted">You were invited to this campaign.</p>
+              <p className="truncate font-medium text-text">
+                {invitation.campaignTitle}
+              </p>
+              <p className="text-sm text-text-muted">
+                {tr("You were invited to this campaign.")}
+              </p>
             </div>
             <div className="flex shrink-0 gap-2">
               <Button
                 size="sm"
                 fullWidth={false}
                 disabled={decline.isPending}
-                onClick={() => router.push(`/creator/campaigns/${invitation.campaignId}`)}
+                onClick={() =>
+                  router.push(`/creator/campaigns/${invitation.campaignId}`)
+                }
               >
-                View & accept
+                {tr("View & accept")}
               </Button>
               <Button
                 size="sm"
@@ -48,7 +63,7 @@ export function InvitationsSection() {
                 disabled={decline.isPending && !declining}
                 onClick={() => decline.mutate(invitation.id)}
               >
-                Decline
+                {tr("Decline")}
               </Button>
             </div>
           </Card>
@@ -56,7 +71,9 @@ export function InvitationsSection() {
       })}
       {decline.error ? (
         <p className="text-xs text-danger">
-          {decline.error instanceof Error ? decline.error.message : 'Could not decline the invitation.'}
+          {decline.error instanceof Error
+            ? decline.error.message
+            : tr("Could not decline the invitation.")}
         </p>
       ) : null}
     </section>

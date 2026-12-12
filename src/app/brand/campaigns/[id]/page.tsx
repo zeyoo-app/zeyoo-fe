@@ -1,6 +1,13 @@
 import { CampaignDetailBrandScreen } from '@/features/campaigns/CampaignDetailBrandScreen';
 
-export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+export default async function Page({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ subscription?: string }>;
+}) {
   const { id } = await params;
-  return <CampaignDetailBrandScreen campaignId={id} />;
+  const { subscription } = await searchParams;
+  return <CampaignDetailBrandScreen campaignId={id} returnedFromStripe={subscription === 'success'} />;
 }

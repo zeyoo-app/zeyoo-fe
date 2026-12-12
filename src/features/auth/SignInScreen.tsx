@@ -1,22 +1,23 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 
-import { Button, Field } from '@/design-system';
-import { isCompletePhone, normalizePhone } from '@/shared/format/phone';
+import { Button, Field } from "@/design-system";
+import { isCompletePhone, normalizePhone } from "@/shared/format/phone";
 
-import { AuthTopShell, OrDivider } from './AuthShell';
-import { AuthChannelSwitch } from './AuthChannelSwitch';
-import type { AuthChannel } from './channel';
-import { PhoneInput } from './PhoneInput';
-import { retryAfterSeconds } from './retryAfter';
-import { handOffToSignUp } from './signUpHandoff';
-import { useCooldown } from './useCooldown';
-import { SocialAuthButtons } from './SocialAuthButtons';
-import { StepCode } from './StepCode';
-import { useSignIn } from './hooks';
+import { AuthTopShell, OrDivider } from "./AuthShell";
+import { AuthChannelSwitch } from "./AuthChannelSwitch";
+import type { AuthChannel } from "./channel";
+import { PhoneInput } from "./PhoneInput";
+import { retryAfterSeconds } from "./retryAfter";
+import { handOffToSignUp } from "./signUpHandoff";
+import { useCooldown } from "./useCooldown";
+import { SocialAuthButtons } from "./SocialAuthButtons";
+import { StepCode } from "./StepCode";
+import { useSignIn } from "./hooks";
+import { tr } from "@/shared/i18n";
 
 /**
  * Passwordless sign-in through an emailed or texted one-time code. It never creates
@@ -36,10 +37,10 @@ export function SignInScreen() {
     error,
     notice,
     accountMissing,
-  } = useSignIn({ intent: 'sign_in' });
-  const [channel, setChannel] = useState<AuthChannel>('email');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
+  } = useSignIn({ intent: "sign_in" });
+  const [channel, setChannel] = useState<AuthChannel>("email");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [awaitingCode, setAwaitingCode] = useState(false);
   // Set while leaving for sign-up, so the "no account" message never flashes up meanwhile.
   const [redirecting, setRedirecting] = useState(false);
@@ -50,31 +51,33 @@ export function SignInScreen() {
     if (waitSeconds !== null) start(waitSeconds);
   }, [waitSeconds, start, error]);
   // While the server is making us wait, show the live countdown instead of the frozen message.
-  const isPhone = channel === 'phone';
+  const isPhone = channel === "phone";
   const identifierError = redirecting ? null : accountMissing ? (
     <>
-      No account with this {isPhone ? 'number' : 'email'}.{' '}
+      {tr("No account with this")} {isPhone ? "number" : "email"}.{" "}
       <Link href="/sign-up" className="font-semibold underline">
-        Create an account
+        {tr("Create an account")}
       </Link>
     </>
-  ) : waitSeconds === null
-      ? error
-      : remaining > 0
-        ? `Please wait ${remaining} ${remaining === 1 ? 'second' : 'seconds'} before requesting another code.`
-        : null;
+  ) : waitSeconds === null ? (
+    error
+  ) : remaining > 0 ? (
+    `Please wait ${remaining} ${remaining === 1 ? "second" : "seconds"} before requesting another code.`
+  ) : null;
 
-  const canContinue = isPhone ? isCompletePhone(phone) : email.includes('@');
+  const canContinue = isPhone ? isCompletePhone(phone) : email.includes("@");
 
   async function submitIdentifier() {
     const value = isPhone ? normalizePhone(phone) : email.trim();
-    const result = isPhone ? await requestPhoneCode(value) : await requestCode(value);
-    if (result === 'sent') {
+    const result = isPhone
+      ? await requestPhoneCode(value)
+      : await requestCode(value);
+    if (result === "sent") {
       setAwaitingCode(true);
-    } else if (result === 'account_missing') {
+    } else if (result === "account_missing") {
       handOffToSignUp({ channel, value });
       setRedirecting(true);
-      router.push('/sign-up');
+      router.push("/sign-up");
     }
   }
 
@@ -88,15 +91,20 @@ export function SignInScreen() {
       {awaitingCode ? (
         <div className="flex flex-col gap-1.5 pt-2 pb-1">
           <h1 className="font-display text-2xl font-semibold text-text">
-            Verify your {isPhone ? 'phone number' : 'email'}
+            {tr("Verify your")} {isPhone ? tr("phone number") : "email"}
           </h1>
           <p className="text-[15px] text-text-muted">
-            {notice ?? `We sent a 6-digit code to ${isPhone ? normalizePhone(phone) : email.trim()}.`} Enter
-            it below.
+            {notice ??
+              tr("We sent a 6-digit code to {value}.", {
+                value: isPhone ? normalizePhone(phone) : email.trim(),
+              })}{" "}
+            {tr("Enter it below.")}
           </p>
         </div>
       ) : (
-        <p className="pb-2 text-[15px] text-text-muted">Get paid to create. Get campaigns done.</p>
+        <p className="pb-2 text-[15px] text-text-muted">
+          {tr("Get paid to create. Get campaigns done.")}
+        </p>
       )}
 
       {awaitingCode ? (
@@ -109,7 +117,11 @@ export function SignInScreen() {
           }
           isPending={isPending}
           error={error}
-          onResend={() => (isPhone ? resendPhoneCode(normalizePhone(phone)) : resend(email.trim()))}
+          onResend={() =>
+            isPhone
+              ? resendPhoneCode(normalizePhone(phone))
+              : resend(email.trim())
+          }
           onUseDifferentIdentifier={() => setAwaitingCode(false)}
         />
       ) : (
@@ -122,10 +134,14 @@ export function SignInScreen() {
           <OrDivider label="or" />
 
           {isPhone ? (
-            <PhoneInput value={phone} onChange={setPhone} error={identifierError} />
+            <PhoneInput
+              value={phone}
+              onChange={setPhone}
+              error={identifierError}
+            />
           ) : (
             <Field
-              label="Email"
+              label={tr("Email")}
               type="email"
               autoComplete="email"
               placeholder="you@email.com"
@@ -140,7 +156,7 @@ export function SignInScreen() {
             disabled={!canContinue || isPending || redirecting || remaining > 0}
             onClick={submitIdentifier}
           >
-            Continue
+            {tr("Continue")}
           </Button>
         </>
       )}
@@ -148,11 +164,15 @@ export function SignInScreen() {
       {!awaitingCode ? (
         <Link
           href="/sign-up"
-          aria-label="New here? Creating an account takes 30 seconds. Create an account."
+          aria-label={tr(
+            "New here? Creating an account takes 30 seconds. Create an account.",
+          )}
           className="self-center p-2 text-center text-xs text-text-muted"
         >
-          New here? Creating an account takes 30 seconds…{' '}
-          <span className="font-medium text-green-text">Create an account</span>
+          {tr("New here? Creating an account takes 30 seconds…")}{" "}
+          <span className="font-medium text-green-text">
+            {tr("Create an account")}
+          </span>
         </Link>
       ) : null}
     </AuthTopShell>

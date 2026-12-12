@@ -205,6 +205,46 @@ export function useCampaignReport(campaignId: string) {
   });
 }
 
+/** Creators whose fraud risk rose on this campaign; polled so alerts appear while the page is open. */
+export function useCampaignRiskAlerts(campaignId: string) {
+  const api = useApi();
+  return useQuery({
+    queryKey: ['campaigns', campaignId, 'risk-alerts'],
+    queryFn: () => api.getCampaignRiskAlerts(campaignId),
+    refetchInterval: 30_000,
+  });
+}
+
+export function useBudgetTransfers(campaignId: string) {
+  const api = useApi();
+  return useQuery({
+    queryKey: ['campaigns', campaignId, 'budget-transfers'],
+    queryFn: () => api.getBudgetTransfers(campaignId),
+  });
+}
+
+export function useMovableBudget(campaignId: string, enabled: boolean) {
+  const api = useApi();
+  return useQuery({
+    queryKey: ['campaigns', campaignId, 'movable-budget'],
+    queryFn: () => api.getMovableBudget(campaignId),
+    enabled,
+  });
+}
+
+export function useMoveCampaignBudget(campaignId: string) {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { amount: { minorUnits: number; currency: string }; toCampaignId?: string; reason: string }) =>
+      api.moveCampaignBudget({ campaignId, ...input }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['campaigns'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.brandCampaigns });
+    },
+  });
+}
+
 /** Approved posts on a campaign that any creator who can see it may browse. */
 export function useCommunitySubmissions(campaignId: string) {
   const api = useApi();
