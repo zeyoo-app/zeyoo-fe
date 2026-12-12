@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { Languages } from 'lucide-react';
+import { Languages } from "lucide-react";
 
-import { LOCALES, useI18n } from '@/shared/i18n';
+import { LOCALES, useI18n, tr } from "@/shared/i18n";
 
 /** Cycles the app locale (EN ⇄ AR) and flips layout direction with it. */
 export function LocaleSwitcher() {
@@ -13,7 +13,7 @@ export function LocaleSwitcher() {
   return (
     <button
       onClick={() => setLocale(nextLocale)}
-      aria-label="Switch language"
+      aria-label={tr("Switch language")}
       className="flex items-center gap-1 rounded-lg p-2 text-text-muted hover:bg-surface-hover"
     >
       <Languages className="size-5" />

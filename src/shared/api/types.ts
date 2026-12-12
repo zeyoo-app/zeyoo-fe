@@ -12,7 +12,14 @@ export type SocialPlatform = 'instagram' | 'tiktok' | 'snapchat' | 'youtube' | '
 /** A platform a submitted post can be on (X campaigns are possible on the backend). */
 export type PostPlatform = SocialPlatform;
 
-export type CampaignStatus = 'draft' | 'live' | 'closed';
+/**
+ * `paused`: a live Perk campaign whose company's Zeyoo Perks plan lapsed. Creators no
+ * longer see it in Discover; it goes live again when the plan is renewed.
+ */
+export type CampaignStatus = 'draft' | 'live' | 'paused' | 'closed';
+
+/** Cash campaigns pay creators from a funded budget; Perk campaigns give an in-store perk. */
+export type CampaignKind = 'cash' | 'perk';
 
 export type SubmissionStatus = 'pending' | 'needs_changes' | 'approved' | 'rejected';
 
@@ -107,6 +114,14 @@ export interface CampaignFunding {
 
 export interface Campaign {
   id: string;
+  /** Cash (paid per view or post) or Perk (an in-store voucher). */
+  kind: CampaignKind;
+  /** What a Perk campaign gives approved creators; absent on Cash campaigns. */
+  perk?: CampaignPerk;
+  /** The company's store, where a perk is used; Perk campaigns only. */
+  store?: StoreLocation;
+  /** Distance from the creator to the store, in km, when Discover is sorted by nearest. */
+  distanceKm?: number;
   title: string;
   brandName: string;
   /** The primary (first) platform. */
@@ -392,6 +407,10 @@ export interface WalletSummary {
   pending: Money;
   held: Money;
   lifetimeEarned: Money;
+  /** Recent earnings still waiting out the risk-based delay before they can be withdrawn. */
+  clearing?: Money;
+  /** When the next clearing amount becomes available (ISO); null when nothing is clearing. */
+  clearingUntil?: string | null;
   payoutConnected: boolean;
   /** Identity check run by the payment provider during payout setup (contract §1.5). */
   identityStatus?: 'not_started' | 'in_progress' | 'verified';
@@ -424,31 +443,23 @@ export interface WithdrawInput {
   amount: Money;
 }
 
-export type BillingPlan = 'Starter' | 'Growth' | 'Scale';
-
-/** A subscription tier and what it allows (the backend's plan catalog). */
-export interface BillingPlanDetails {
-  plan: BillingPlan;
-  /** Monthly price; zero for the free tier. */
-  priceUsd: Money;
-  priceSar: Money;
-  /** Campaigns that may be live at once; null = unlimited. */
-  maxActiveCampaigns: number | null;
-  /** Fee on top of each campaign budget, as a percentage (e.g. 10). */
-  platformFeePercent: number;
-  allowsPrivateCampaigns: boolean;
-  /** Whether it can be bought now (paid tiers with a Stripe price). */
-  purchasable: boolean;
-}
+/**
+ * The Zeyoo Perks plan: `none` until subscribed, `past_due` while Stripe retries a failed
+ * renewal (Perk campaigns keep running meanwhile).
+ */
+export type PerksPlanState = 'none' | 'active' | 'past_due';
 
 export interface BrandBilling {
-  plan: BillingPlan;
+  perksPlan: PerksPlanState;
+  /** Monthly price of Zeyoo Perks (USD). */
+  perksPrice: Money;
   monthlySpend: Money;
   totalFunded: Money;
   paymentMethodLast4?: string;
-  /** Platform fee added on top of each campaign budget at checkout, in basis points. */
-  platformFeeBps?: number;
-  /** Set once the brand cancels: the paid plan runs until this date, then Starter applies. */
+  paymentMethodBrand?: string;
+  /** Zeyoo's fee added to each Cash campaign budget at funding, in basis points (500 = 5%). */
+  cashFeeBps: number;
+  /** Set once the company cancels Zeyoo Perks: the plan runs until this date. */
   planEndsAt?: string;
   /**
    * Prepaid balance brands spend on campaigns (USD). Held by Zeyoo; it can only fund
@@ -457,13 +468,9 @@ export interface BrandBilling {
   walletBalance?: Money;
 }
 
-/**
- * The result of choosing a plan: a Stripe Checkout page to finish paying (coming from
- * Starter), or a switch already made on the existing subscription.
- */
+/** Subscribing to Zeyoo Perks opens Stripe's hosted checkout. */
 export interface PlanChange {
   checkoutUrl?: string;
-  changedInPlace: boolean;
 }
 
 /** A card payment into the brand wallet; settles once Stripe confirms it. */
@@ -544,7 +551,8 @@ export interface BrandProfile {
   website?: string;
   industry?: string;
   logoUrl?: string;
-  plan: string;
+  /** The store where creators redeem perks; set in Business Info. */
+  store?: StoreLocation;
   teamMembers: TeamMember[];
 }
 
@@ -628,7 +636,15 @@ export interface RevokeInvitationInput {
 // Notifications
 // -------------------------------------------------------------------------------------
 
-export type NotificationType = 'submission' | 'payout' | 'campaign' | 'system';
+export type NotificationType =
+  | 'submission'
+  | 'payout'
+  | 'campaign'
+  | 'participant'
+  | 'perk'
+  | 'deadline'
+  | 'billing'
+  | 'system';
 
 export interface AppNotification {
   id: string;
@@ -649,6 +665,8 @@ export interface NotificationPreferences {
   submissionUpdates: boolean;
   payoutUpdates: boolean;
   campaignInvites: boolean;
+  /** Perk campaigns: joins, deadlines, vouchers. */
+  perkUpdates: boolean;
   productNews: boolean;
 }
 
@@ -778,6 +796,13 @@ export interface AiContentIdea {
 
 export interface AiIdeasResult {
   ideas: AiContentIdea[];
+}
+
+/** The ideas a creator last generated for a campaign, kept on the server. */
+export interface SavedAiIdeas {
+  input: AiIdeasRequest;
+  result: AiIdeasResult;
+  savedAt: string;
 }
 
 export interface AiResultMeta {
@@ -1136,6 +1161,56 @@ export interface UploadedVideo {
   size: number;
 }
 
+// -------------------------------------------------------------------------------------
+// Platform money settings, budget moves, fraud alerts, currencies
+// -------------------------------------------------------------------------------------
+
+/** Fees and payout timing staff edit in the admin console. */
+export interface PlatformSettings {
+  /** Zeyoo's fee on a Cash campaign budget, in basis points (500 = 5%). */
+  cashFeeBps: number;
+  /** Days a creator's new earnings wait before withdrawal, by risk level. */
+  riskDelayLowDays: number;
+  riskDelayMediumDays: number;
+  riskDelayHighDays: number;
+  updatedAt: string;
+}
+
+/** A negotiated Cash campaign fee for one company, in place of the default. */
+export interface FeeOverride {
+  organizationId: string;
+  organizationName: string;
+  cashFeeBps: number;
+  reason: string;
+  updatedAt: string;
+}
+
+/** Unspent budget moved out of a campaign: to another campaign, or back to the wallet. */
+export interface BudgetTransfer {
+  id: string;
+  fromCampaignId: string;
+  fromCampaignTitle: string;
+  /** Null when the budget went back to the wallet. */
+  toCampaignId: string | null;
+  toCampaignTitle: string | null;
+  amount: Money;
+  reason: string;
+  createdAt: string;
+}
+
+/** A creator on a campaign whose engagement risk has risen above low. */
+export interface CampaignRiskAlert {
+  creatorUserId: string;
+  creatorName: string;
+  level: RiskLevel;
+  raisedAt: string;
+}
+
+export interface Currencies {
+  supported: string[];
+  default: string;
+}
+
 /** An approved post on a campaign, as other creators see it: no review notes or earnings. */
 export interface CommunitySubmission {
   id: string;
@@ -1144,4 +1219,161 @@ export interface CommunitySubmission {
   avatarUrl?: string;
   posts: { platform: PostPlatform; url: string }[];
   views: number;
+}
+
+// -------------------------------------------------------------------------------------
+// Perks
+// -------------------------------------------------------------------------------------
+
+/** What a Perk campaign gives each approved creator. */
+export interface CampaignPerk {
+  /** e.g. "Free iced latte", "20% off in-store". */
+  title: string;
+  details?: string;
+  /** How many creators can get it. */
+  quantity: number;
+  /** Spots in use: creators holding one plus creators rewarded. */
+  claimed: number;
+  spotsLeft: number;
+  /** Views a post needs before the voucher is issued; absent = issued on approval. */
+  minViews?: number;
+  /** Last day the voucher can be used (ISO date). */
+  redeemBy: string;
+}
+
+/** The company's store (one per company). */
+export interface StoreLocation {
+  address: string;
+  city: string;
+  countryCode: string;
+  lat: number;
+  lng: number;
+  timezone: string;
+}
+
+export interface StoreLocationInput {
+  address: string;
+  city: string;
+  countryCode: string;
+  lat?: number;
+  lng?: number;
+}
+
+export type PerkParticipationStatus =
+  | 'holding'
+  | 'submitted'
+  | 'needs_changes'
+  | 'awaiting_views'
+  | 'rewarded'
+  | 'released';
+
+export type PerkReleaseReason =
+  | 'hold_expired'
+  | 'resubmit_expired'
+  | 'withdrawn'
+  | 'rejected'
+  | 'views_not_reached';
+
+export type PerkVoucherStatus = 'active' | 'redeemed' | 'expired' | 'void';
+
+/** A creator's place in a Perk campaign: the 7-day hold, then the post and the perk. */
+export interface PerkParticipation {
+  id: string;
+  status: PerkParticipationStatus;
+  /** 1, or 2 after the one allowed rejoin. */
+  attempt: number;
+  /** The creator may join again (their hold lapsed and spots are open). */
+  canRejoin: boolean;
+  joinedAt: string;
+  /** When the post (7 days) or the resubmission (3 days) is due. */
+  deadlineAt?: string;
+  daysLeft?: number;
+  releaseReason?: PerkReleaseReason;
+  submissionId?: string;
+  voucher?: { id: string; status: PerkVoucherStatus };
+  campaign: Campaign;
+}
+
+/** A one-time in-store voucher (Wallet › Perks). */
+export interface PerkVoucher {
+  id: string;
+  code: string;
+  perkTitle: string;
+  status: PerkVoucherStatus;
+  issuedAt: string;
+  expiresAt: string;
+  redeemedAt?: string;
+  campaignId: string;
+  campaignTitle: string;
+  brandName: string;
+  store?: StoreLocation;
+}
+
+/** A creator in a Perk campaign, as the company sees them. */
+export interface PerkParticipant {
+  id: string;
+  creatorId: string;
+  creatorName: string;
+  creatorHandle: string;
+  creatorAvatarUrl?: string;
+  status: PerkParticipationStatus;
+  joinedAt: string;
+  deadlineAt?: string;
+  daysLeft?: number;
+  submissionId?: string;
+  voucherStatus?: PerkVoucherStatus;
+}
+
+export interface CampaignParticipants {
+  quantity: number;
+  claimed: number;
+  rewarded: number;
+  redeemed: number;
+  participants: PerkParticipant[];
+}
+
+/** The Perks tab of the company dashboard. */
+export interface PerksSummary {
+  activeCampaigns: number;
+  perksClaimed: number;
+  perksAvailable: number;
+  redeemedInStore: number;
+  totalVerifiedViews: number;
+}
+
+/**
+ * Subscribe & Publish: the plan was paid and the campaign is live; the bank wants the
+ * cardholder to confirm on Stripe's page; or there is no saved card, so Stripe Checkout.
+ * In the last two the campaign goes live once Stripe reports the payment.
+ */
+export type SubscribeAndPublishResult =
+  | { status: 'published' }
+  | { status: 'confirm'; url: string }
+  | { status: 'checkout'; url: string };
+
+export interface CreatePerkCampaignInput {
+  title: string;
+  platforms: SocialPlatform[];
+  categoryId?: string;
+  endDate: string;
+  coverImageUrl?: string;
+  brief: string;
+  requirements: CampaignRequirements;
+  referenceMaterials?: ReferenceMaterial[];
+  perk: {
+    title: string;
+    quantity: number;
+    redeemBy: string;
+    minViews?: number;
+  };
+}
+
+export type DiscoverKind = 'all' | 'cash' | 'perk';
+export type DiscoverSort = 'newest' | 'nearest';
+
+export interface DiscoverOptions {
+  kind: DiscoverKind;
+  sort: DiscoverSort;
+  /** The creator's position, for "Nearest to me"; used for the request only. */
+  location?: { lat: number; lng: number };
 }

@@ -1,7 +1,8 @@
-'use client';
+"use client";
 
-import { useEffect, useRef, useState } from 'react';
-import { Upload } from 'lucide-react';
+import { useEffect, useRef, useState } from "react";
+import { Upload } from "lucide-react";
+import { tr } from "@/shared/i18n";
 
 /**
  * A local image the user just picked, held until the form is saved. Its `file` is
@@ -42,7 +43,7 @@ interface ImageUploadProps {
 export function ImageUpload({
   value,
   onChange,
-  label = 'Upload image',
+  label = "Upload image",
   height,
   dashed = false,
   radius = 14,
@@ -53,14 +54,14 @@ export function ImageUpload({
 
   async function pick(file: File | undefined) {
     if (!file || busy) return;
-    if (!file.type.startsWith('image/')) {
-      onError?.('Pick an image file.');
+    if (!file.type.startsWith("image/")) {
+      onError?.(tr("Pick an image file."));
       return;
     }
     // The picker reports the compressed size, so an oversized pick is caught now
     // rather than as a 413 on publish, after the whole form has been filled in.
     if (file.size > MAX_IMAGE_BYTES) {
-      onError?.('That image is over 5 MB. Pick a smaller one.');
+      onError?.(tr("That image is over 5 MB. Pick a smaller one."));
       return;
     }
     setBusy(true);
@@ -68,21 +69,21 @@ export function ImageUpload({
       const dataUrl = await readAsDataUrl(file);
       onChange({ previewUrl: dataUrl, url: dataUrl, file });
     } catch {
-      onError?.('Could not read that image. Pick another one.');
+      onError?.(tr("Could not read that image. Pick another one."));
     } finally {
       setBusy(false);
     }
   }
 
   const box = dashed
-    ? 'relative overflow-hidden border-0 bg-surface-raised'
-    : 'relative overflow-hidden border border-border bg-surface-raised';
+    ? "relative overflow-hidden border-0 bg-surface-raised"
+    : "relative overflow-hidden border border-border bg-surface-raised";
 
   return (
     <>
       <button
         type="button"
-        aria-label={value ? `Replace: ${label}` : label}
+        aria-label={value ? tr("Replace: {label}", { label }) : label}
         aria-busy={busy || undefined}
         onClick={() => inputRef.current?.click()}
         style={{ height, borderRadius: radius }}
@@ -100,7 +101,7 @@ export function ImageUpload({
               style={{ borderRadius: radius }}
             />
             <span className="absolute bottom-2 start-2 rounded-full bg-surface px-2 py-0.5 text-xs text-text-muted">
-              Click to replace
+              {tr("Click to replace")}
             </span>
           </>
         ) : (
@@ -118,7 +119,7 @@ export function ImageUpload({
         aria-label={label}
         onChange={(event) => {
           void pick(event.target.files?.[0]);
-          event.target.value = '';
+          event.target.value = "";
         }}
       />
     </>
@@ -143,7 +144,11 @@ function DashedFrame({ radius }: { radius: number }) {
   }, []);
 
   return (
-    <div ref={ref} aria-hidden className="pointer-events-none absolute inset-0 size-full">
+    <div
+      ref={ref}
+      aria-hidden
+      className="pointer-events-none absolute inset-0 size-full"
+    >
       {size.width > 0 ? (
         <svg width={size.width} height={size.height}>
           <rect
@@ -166,7 +171,7 @@ function DashedFrame({ radius }: { radius: number }) {
 function readAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = () => reject(reader.error ?? new Error('read failed'));
+    reader.onerror = () => reject(reader.error ?? new Error("read failed"));
     reader.onload = () => resolve(String(reader.result));
     reader.readAsDataURL(file);
   });

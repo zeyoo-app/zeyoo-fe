@@ -1,6 +1,19 @@
 import type { Money } from '../money/money';
 import type {
+  CampaignParticipants,
+  CreatePerkCampaignInput,
+  DiscoverOptions,
+  PerkParticipation,
+  PerksSummary,
+  PerkVoucher,
+  StoreLocationInput,
+  SubscribeAndPublishResult,
   CommunitySubmission,
+  PlatformSettings,
+  FeeOverride,
+  BudgetTransfer,
+  CampaignRiskAlert,
+  Currencies,
   StaffRole,
   ApprovalOutcome,
   PayoutPreview,
@@ -8,7 +21,6 @@ import type {
   FundFromWalletInput,
   WalletTopUp,
   CreatorPublicProfile,
-  BillingPlanDetails,
   CodeSent,
   RedirectUrl,
   AiBriefDraft,
@@ -16,12 +28,12 @@ import type {
   AiConnectionTest,
   AiIdeasRequest,
   AiIdeasResult,
+  SavedAiIdeas,
   AiModel,
   AiProviderId,
   AiSettings,
   AiStreamOptions,
   AppNotification,
-  BillingPlan,
   BrandBilling,
   BrandDashboard,
   BrandLedgerEntry,
@@ -134,8 +146,40 @@ export interface ZeyooApi {
   fundCampaign(input: FundCampaignInput): Promise<CampaignFunding>;
   /** Pays a campaign's budget and plan fee from the brand wallet; settles at once. */
   fundCampaignFromWallet(input: FundFromWalletInput): Promise<CampaignFunding>;
+  /** How much unspent budget can move out of the campaign right now. */
+  getMovableBudget(campaignId: string): Promise<Money>;
+  /** Moves unspent budget to another Cash campaign, or (no target) back to the wallet. Owner only. */
+  moveCampaignBudget(input: { campaignId: string; amount: Money; toCampaignId?: string; reason: string }): Promise<BudgetTransfer>;
+  getBudgetTransfers(campaignId: string): Promise<BudgetTransfer[]>;
+  getCampaignRiskAlerts(campaignId: string): Promise<CampaignRiskAlert[]>;
+  getCurrencies(): Promise<Currencies>;
   setCampaignStatus(input: { campaignId: string; status: Campaign['status'] }): Promise<Campaign>;
-  getDiscoverCampaigns(): Promise<Campaign[]>;
+  /** All / Cash / Perks, newest or nearest (the position is used for that request only). */
+  getDiscoverCampaigns(options?: DiscoverOptions): Promise<Campaign[]>;
+  /**
+   * Creates a Perk campaign as a draft. It goes live through {@link subscribeAndPublish},
+   * which subscribes the company to Zeyoo Perks first when it has no plan.
+   */
+  createPerkCampaign(input: CreatePerkCampaignInput): Promise<Campaign>;
+  subscribeAndPublish(campaignId: string): Promise<SubscribeAndPublishResult>;
+
+  // Perks: creators
+  /** Holds a spot for 7 days (or rejoins once after a lapsed hold). */
+  participate(campaignId: string): Promise<PerkParticipation>;
+  /** The creator's place in a Perk campaign; null before they join. */
+  getMyParticipation(campaignId: string): Promise<PerkParticipation | null>;
+  leaveParticipation(campaignId: string): Promise<void>;
+  getMyParticipations(): Promise<PerkParticipation[]>;
+  getMyVouchers(): Promise<PerkVoucher[]>;
+  getVoucher(voucherId: string): Promise<PerkVoucher>;
+  /** Marks the voucher used; done at the counter in front of the staff. */
+  redeemVoucher(voucherId: string): Promise<PerkVoucher>;
+
+  // Perks: companies
+  getCampaignParticipants(campaignId: string): Promise<CampaignParticipants>;
+  getPerksSummary(): Promise<PerksSummary>;
+  /** Saves the store address; the backend places it on the map when no position is given. */
+  updateStoreLocation(input: StoreLocationInput): Promise<void>;
 
   // Submissions
   getCampaignSubmissions(campaignId: string): Promise<Submission[]>;
@@ -192,15 +236,15 @@ export interface ZeyooApi {
 
   // Brand billing
   getBrandBilling(): Promise<BrandBilling>;
-  getBillingPlans(): Promise<BillingPlanDetails[]>;
   /** Opens Stripe Checkout to add money to the brand wallet (USD, minimum $50). */
   topUpWallet(amount: Money): Promise<WalletTopUp>;
   /** Money movements on the brand wallet: top-ups in, campaign funding out. */
   getBrandLedger(): Promise<BrandLedgerEntry[]>;
-  setBillingPlan(plan: BillingPlan): Promise<PlanChange>;
-  /** Ends the paid plan when the paid period runs out (back to Starter). */
+  /** Subscribes to Zeyoo Perks through Stripe's hosted checkout. */
+  subscribeToPerks(): Promise<PlanChange>;
+  /** Ends Zeyoo Perks when the paid period runs out; Perk campaigns pause then. */
   cancelBillingPlan(): Promise<{ planEndsAt: string }>;
-  /** Keeps a paid plan that was set to end. */
+  /** Keeps a plan that was set to end. */
   resumeBillingPlan(): Promise<void>;
   setBrandPaymentMethod(): Promise<RedirectUrl>;
 
@@ -269,6 +313,11 @@ export interface ZeyooApi {
     reason?: string;
   }): Promise<void>;
   getAdminCategories(): Promise<AdminCategory[]>;
+  getPlatformSettings(): Promise<PlatformSettings>;
+  updatePlatformSettings(input: Partial<Omit<PlatformSettings, 'updatedAt'>>): Promise<PlatformSettings>;
+  getFeeOverrides(): Promise<FeeOverride[]>;
+  setFeeOverride(input: { organizationId: string; cashFeeBps: number; reason: string }): Promise<void>;
+  clearFeeOverride(organizationId: string): Promise<void>;
   createAdminCategory(name: string): Promise<void>;
   getAdminAuditLog(page?: number): Promise<AdminPage<AdminAuditEntry>>;
   getAdminDisputes(scope: 'active' | 'closed'): Promise<Dispute[]>;
@@ -280,6 +329,8 @@ export interface ZeyooApi {
   // AI assistants — streamed; resolves once the stream has ended.
   streamCampaignBrief(input: AiBriefRequest, options: AiStreamOptions<AiBriefDraft>): Promise<void>;
   streamContentIdeas(input: AiIdeasRequest, options: AiStreamOptions<AiIdeasResult>): Promise<void>;
+  /** The creator's last ideas for the campaign, or null when they have none. */
+  getSavedContentIdeas(campaignId: string): Promise<SavedAiIdeas | null>;
   getAiSettings(): Promise<AiSettings>;
   getAiModels(provider: AiProviderId): Promise<AiModel[]>;
   updateAiSettings(input: { provider: AiProviderId; model: string }): Promise<AiSettings>;

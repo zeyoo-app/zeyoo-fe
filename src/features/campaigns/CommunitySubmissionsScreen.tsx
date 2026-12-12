@@ -8,6 +8,7 @@ import { formatCount } from "@/shared/money/money";
 
 import type { CommunitySubmission } from "@/shared/api";
 import { platformLabel } from "@/shared/format/platform";
+import { tr } from "@/shared/i18n";
 
 import { useCampaign, useCommunitySubmissions } from "./hooks";
 
@@ -27,8 +28,8 @@ export function CommunitySubmissionsScreen({
 
   return (
     <DetailShell
-      title="Community Submissions"
-      subtitle="See how other creators are approaching this campaign."
+      title={tr("Community Submissions")}
+      subtitle={tr("See how other creators are approaching this campaign.")}
     >
       <AsyncContent
         isLoading={campaign.isLoading || submissions.isLoading}
@@ -44,8 +45,10 @@ export function CommunitySubmissionsScreen({
             ) : null}
             {entries.length === 0 ? (
               <EmptyState
-                title="No submissions yet"
-                description="Approved creator posts will appear here."
+                title={tr("No submissions yet")}
+                description={tr(
+                  "Approved creator posts will appear here.",
+                )}
               />
             ) : (
               <div className="grid grid-cols-2 gap-x-3 gap-y-7">
@@ -73,7 +76,7 @@ function CommunityPost({ submission }: { submission: CommunitySubmission }) {
           </span>
         ) : null}
         <span className="absolute bottom-3 start-3.5 rounded-full bg-[#737373] px-3 py-1.5 text-xs text-white">
-          {formatCount(submission.views)} views
+          {formatCount(submission.views)} {tr("views")}
         </span>
       </div>
       <figcaption className="flex items-center gap-2.5">

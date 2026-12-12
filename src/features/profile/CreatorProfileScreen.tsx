@@ -1,7 +1,15 @@
-'use client';
+"use client";
 
-import { useRouter } from 'next/navigation';
-import { Bell, CreditCard, FileText, LifeBuoy, Link2, Settings, UserPen } from 'lucide-react';
+import { useRouter } from "next/navigation";
+import {
+  Bell,
+  CreditCard,
+  FileText,
+  LifeBuoy,
+  Link2,
+  Settings,
+  UserPen,
+} from "lucide-react";
 
 import {
   AsyncContent,
@@ -11,13 +19,14 @@ import {
   ListRow,
   PageHeader,
   useConfirm,
-} from '@/design-system';
-import { useAuthStore } from '@/shared/auth';
+} from "@/design-system";
+import { useAuthStore } from "@/shared/auth";
 
-import { useCreatorProfile } from './hooks';
-import { VerificationCard } from './VerificationCard';
-import { SOCIAL_PLATFORMS } from './socialPlatforms';
-import { useDeleteAccount } from './useDeleteAccount';
+import { useCreatorProfile } from "./hooks";
+import { VerificationCard } from "./VerificationCard";
+import { SOCIAL_PLATFORMS } from "./socialPlatforms";
+import { useDeleteAccount } from "./useDeleteAccount";
+import { tr } from "@/shared/i18n";
 
 /**
  * The creator's account hub, mirroring the brand profile: who you are at the
@@ -30,9 +39,23 @@ export function CreatorProfileScreen() {
 
   return (
     <>
-      <PageHeader title="Profile" />
-      <AsyncContent isLoading={query.isLoading} isError={query.isError} data={query.data}>
-        {(profile) => <ProfileBody displayName={profile.displayName} handle={profile.handle} avatarUrl={profile.avatarUrl} connectedCount={profile.socialAccounts.filter((account) => account.connected).length} />}
+      <PageHeader title={tr("Profile")} />
+      <AsyncContent
+        isLoading={query.isLoading}
+        isError={query.isError}
+        data={query.data}
+      >
+        {(profile) => (
+          <ProfileBody
+            displayName={profile.displayName}
+            handle={profile.handle}
+            avatarUrl={profile.avatarUrl}
+            connectedCount={
+              profile.socialAccounts.filter((account) => account.connected)
+                .length
+            }
+          />
+        )}
       </AsyncContent>
     </>
   );
@@ -57,13 +80,13 @@ function ProfileBody({
 
   async function onSignOut() {
     const confirmed = await confirm({
-      title: 'Sign out?',
-      confirmLabel: 'Sign out',
-      tone: 'danger',
+      title: tr("Sign out?"),
+      confirmLabel: tr("Sign out"),
+      tone: "danger",
     });
     if (!confirmed) return;
     signOut();
-    router.replace('/sign-in');
+    router.replace("/sign-in");
   }
 
   return (
@@ -71,7 +94,9 @@ function ProfileBody({
       <div className="flex items-center gap-3.5">
         <Avatar name={displayName} src={avatarUrl} size={52} />
         <div className="min-w-0">
-          <p className="font-display text-[15px] font-semibold text-text">{displayName}</p>
+          <p className="font-display text-[15px] font-semibold text-text">
+            {displayName}
+          </p>
           <p className="truncate text-sm text-text-muted">{handle}</p>
         </div>
       </div>
@@ -83,72 +108,81 @@ function ProfileBody({
       <div className="mt-6">
         <Card className="flex flex-col px-5 py-0">
           <ListRow
-            title="Edit profile"
-            subtitle="Name, username, and photo"
+            title={tr("Edit profile")}
+            subtitle={tr("Name, username, and photo")}
             leading={<RowIcon icon={UserPen} />}
-            onPress={() => router.push('/creator/edit-profile')}
+            onPress={() => router.push("/creator/edit-profile")}
           />
           <Divider />
           <ListRow
-            title="Payout Method"
-            subtitle="Where your earnings are sent"
+            title={tr("Payout Method")}
+            subtitle={tr("Where your earnings are sent")}
             leading={<RowIcon icon={CreditCard} />}
-            onPress={() => router.push('/creator/payout-method')}
+            onPress={() => router.push("/creator/payout-method")}
           />
           <Divider />
           <ListRow
-            title="Connected Accounts"
-            subtitle={`${connectedCount} of ${SOCIAL_PLATFORMS.length} connected`}
+            title={tr("Connected Accounts")}
+            subtitle={tr("{connectedCount} of {length} connected", {
+              connectedCount,
+              length: SOCIAL_PLATFORMS.length,
+            })}
             leading={<RowIcon icon={Link2} />}
-            onPress={() => router.push('/creator/connected-accounts')}
+            onPress={() => router.push("/creator/connected-accounts")}
           />
           <Divider />
           <ListRow
-            title="Notifications"
-            subtitle="What Zeyoo sends you, and how often"
+            title={tr("Notifications")}
+            subtitle={tr("What Zeyoo sends you, and how often")}
             leading={<RowIcon icon={Bell} />}
-            onPress={() => router.push('/settings/notifications')}
+            onPress={() => router.push("/settings/notifications")}
           />
           <Divider />
           <ListRow
-            title="Disputes"
-            subtitle="Appeals and problems you have raised"
+            title={tr("Disputes")}
+            subtitle={tr("Appeals and problems you have raised")}
             leading={<RowIcon icon={LifeBuoy} />}
-            onPress={() => router.push('/disputes')}
+            onPress={() => router.push("/disputes")}
           />
           <Divider />
           <ListRow
-            title="Help & Support"
-            subtitle="Get paid, withdrawals, and contact us"
+            title={tr("Help & Support")}
+            subtitle={tr("Get paid, withdrawals, and contact us")}
             leading={<RowIcon icon={LifeBuoy} />}
-            onPress={() => router.push('/settings/help')}
+            onPress={() => router.push("/settings/help")}
           />
           <Divider />
           <ListRow
-            title="Settings"
-            subtitle="Appearance and language"
+            title={tr("Settings")}
+            subtitle={tr("Appearance and language")}
             leading={<RowIcon icon={Settings} />}
-            onPress={() => router.push('/settings')}
+            onPress={() => router.push("/settings")}
           />
           <Divider />
           <ListRow
-            title="Legal & privacy"
-            subtitle="Terms, privacy policy"
+            title={tr("Legal & privacy")}
+            subtitle={tr("Terms, privacy policy")}
             leading={<RowIcon icon={FileText} />}
-            onPress={() => router.push('/settings/legal')}
+            onPress={() => router.push("/settings/legal")}
           />
           <Divider />
           <ListRow
-            title="Campaign Rules"
-            subtitle="What creators and brands agree to"
+            title={tr("Campaign Rules")}
+            subtitle={tr("What creators and brands agree to")}
             leading={<RowIcon icon={FileText} />}
-            onPress={() => router.push('/campaign-rules')}
+            onPress={() => router.push("/campaign-rules")}
           />
           <Divider />
-          <ListRow title="Log Out" tone="danger" onPress={onSignOut} />
+          <ListRow title={tr("Log Out")} tone="danger" onPress={onSignOut} />
           <Divider />
-          <ListRow title="Delete account" tone="danger" onPress={deletion.requestDeletion} />
-          {deletion.error ? <p className="px-1 pb-3 text-xs text-danger">{deletion.error}</p> : null}
+          <ListRow
+            title={tr("Delete account")}
+            tone="danger"
+            onPress={deletion.requestDeletion}
+          />
+          {deletion.error ? (
+            <p className="px-1 pb-3 text-xs text-danger">{deletion.error}</p>
+          ) : null}
         </Card>
       </div>
     </div>

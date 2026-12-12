@@ -1,13 +1,14 @@
-'use client';
+"use client";
 
-import { useRouter } from 'next/navigation';
-import { CreditCard, Lock } from 'lucide-react';
+import { useRouter } from "next/navigation";
+import { CreditCard, Lock } from "lucide-react";
 
-import { AsyncContent, Button, Card, Divider } from '@/design-system';
-import { formatMoney } from '@/shared/money/money';
-import { DetailShell } from '@/shared/shell';
+import { AsyncContent, Button, Card, Divider } from "@/design-system";
+import { formatMoney } from "@/shared/money/money";
+import { DetailShell } from "@/shared/shell";
 
-import { useBrandBilling } from '../earnings/hooks';
+import { useBrandBilling } from "../earnings/hooks";
+import { tr } from "@/shared/i18n";
 
 /** Brand payment method: the default card used to fund campaigns. */
 export function PaymentMethodScreen() {
@@ -17,8 +18,8 @@ export function PaymentMethodScreen() {
   return (
     <DetailShell
       role="brand"
-      title="Payment Method"
-      subtitle="The card Zeyoo charges when you fund a campaign."
+      title={tr("Payment Method")}
+      subtitle={tr("The card Zeyoo charges when you fund a campaign.")}
     >
       <AsyncContent
         isLoading={billing.isLoading}
@@ -34,30 +35,45 @@ export function PaymentMethodScreen() {
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="text-[15px] text-text">
-                    {data.paymentMethodLast4 ? `Visa •••• ${data.paymentMethodLast4}` : 'No card added'}
+                    {data.paymentMethodLast4
+                      ? tr("Visa •••• {paymentMethodLast4}", {
+                          paymentMethodLast4: data.paymentMethodLast4,
+                        })
+                      : tr("No card added")}
                   </p>
                   <p className="text-xs text-text-muted">
                     {data.paymentMethodLast4
-                      ? 'Default payment method'
-                      : 'Add a card to fund campaigns'}
+                      ? tr("Default payment method")
+                      : tr("Add a card to fund campaigns")}
                   </p>
                 </div>
               </div>
               <Divider />
               <div className="flex items-center justify-between">
-                <span className="text-sm text-text-muted">Total funded</span>
-                <span className="font-numeric text-sm text-text">{formatMoney(data.totalFunded)}</span>
+                <span className="text-sm text-text-muted">
+                  {tr("Total funded")}
+                </span>
+                <span className="font-numeric text-sm text-text">
+                  {formatMoney(data.totalFunded)}
+                </span>
               </div>
             </Card>
 
-            <Button variant="secondary" onClick={() => router.push('/brand/add-payment-method')}>
-              {data.paymentMethodLast4 ? 'Replace card' : 'Add a card'}
+            <Button
+              variant="secondary"
+              onClick={() => router.push("/brand/add-payment-method")}
+            >
+              {data.paymentMethodLast4 ? tr("Replace card") : tr("Add a card")}
             </Button>
 
             <p className="flex items-start gap-2 px-1 text-xs text-text-muted">
-              <Lock className="mt-0.5 size-3.5 shrink-0 text-text-tertiary" aria-hidden />
-              Card details are stored and processed by Stripe. Zeyoo never touches your full card
-              number.
+              <Lock
+                className="mt-0.5 size-3.5 shrink-0 text-text-tertiary"
+                aria-hidden
+              />
+              {tr(
+                "Card details are stored and processed by Stripe. Zeyoo never touches your full card number.",
+              )}
             </p>
           </>
         )}

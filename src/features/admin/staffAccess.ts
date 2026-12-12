@@ -51,6 +51,7 @@ const PATH_AREAS: [prefix: string, area: StaffArea][] = [
   ['/admin/withdrawals', 'finance'],
   ['/admin/payments', 'finance'],
   ['/admin/billing', 'finance'],
+  ['/admin/fees', 'finance'],
   ['/admin/disputes', 'trust'],
   ['/admin/fraud', 'trust'],
   ['/admin/ai', 'settings'],

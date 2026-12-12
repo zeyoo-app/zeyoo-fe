@@ -1,17 +1,18 @@
-'use client';
+"use client";
 
-import type { ComponentType } from 'react';
-import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import { Bell, LogOut, Moon, Settings, Sun } from 'lucide-react';
+import type { ComponentType } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { Bell, LogOut, Moon, Settings, Sun } from "lucide-react";
 
-import { Logo, cn, useConfirm, useTheme } from '@/design-system';
-import type { Role } from '@/shared/api';
-import { useAuthStore, useRequireRole } from '@/shared/auth';
-import { NotificationBell } from '@/features/notifications/NotificationBell';
-import { useUnreadCount } from '@/features/notifications/hooks';
+import { Logo, cn, useConfirm, useTheme } from "@/design-system";
+import type { Role } from "@/shared/api";
+import { useAuthStore, useRequireRole } from "@/shared/auth";
+import { NotificationBell } from "@/features/notifications/NotificationBell";
+import { useUnreadCount } from "@/features/notifications/hooks";
 
-import { LocaleSwitcher } from './LocaleSwitcher';
+import { LocaleSwitcher } from "./LocaleSwitcher";
+import { tr } from "@/shared/i18n";
 
 export interface NavItem {
   href: string;
@@ -64,8 +65,10 @@ function Sidebar({ nav }: { nav: NavItem[] }) {
               key={item.href}
               href={item.href}
               className={cn(
-                'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
-                active ? 'bg-surface-raised text-text' : 'text-text-muted hover:bg-surface-hover hover:text-text',
+                "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
+                active
+                  ? "bg-surface-raised text-text"
+                  : "text-text-muted hover:bg-surface-hover hover:text-text",
               )}
             >
               <item.icon className="size-5" />
@@ -86,9 +89,13 @@ function SidebarFooter() {
       <SidebarLink
         href="/notifications"
         icon={Bell}
-        label={unread > 0 ? `Notifications (${unread})` : 'Notifications'}
+        label={
+          unread > 0
+            ? tr("Notifications ({unread})", { unread })
+            : tr("Notifications")
+        }
       />
-      <SidebarLink href="/settings" icon={Settings} label="Settings" />
+      <SidebarLink href="/settings" icon={Settings} label={tr("Settings")} />
       <div className="flex items-center gap-1 px-1">
         <ThemeToggle />
         <LocaleSwitcher />
@@ -105,8 +112,10 @@ function SidebarLink({ href, icon: Icon, label }: NavItem) {
     <Link
       href={href}
       className={cn(
-        'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
-        active ? 'bg-surface-raised text-text' : 'text-text-muted hover:bg-surface-hover hover:text-text',
+        "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
+        active
+          ? "bg-surface-raised text-text"
+          : "text-text-muted hover:bg-surface-hover hover:text-text",
       )}
     >
       <Icon className="size-5" />
@@ -120,10 +129,14 @@ function ThemeToggle() {
   return (
     <button
       onClick={toggleTheme}
-      aria-label="Toggle theme"
+      aria-label={tr("Toggle theme")}
       className="rounded-lg p-2 text-text-muted hover:bg-surface-hover"
     >
-      {theme === 'dark' ? <Sun className="size-5" /> : <Moon className="size-5" />}
+      {theme === "dark" ? (
+        <Sun className="size-5" />
+      ) : (
+        <Moon className="size-5" />
+      )}
     </button>
   );
 }
@@ -134,10 +147,14 @@ function SignOutButton() {
   const signOut = useAuthStore((state) => state.signOut);
 
   const handleSignOut = async () => {
-    const confirmed = await confirm({ title: 'Sign out?', confirmLabel: 'Sign out', tone: 'danger' });
+    const confirmed = await confirm({
+      title: tr("Sign out?"),
+      confirmLabel: tr("Sign out"),
+      tone: "danger",
+    });
     if (!confirmed) return;
     signOut();
-    router.replace('/sign-in');
+    router.replace("/sign-in");
   };
 
   return (
@@ -146,7 +163,7 @@ function SignOutButton() {
       className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-text-muted hover:bg-surface-hover hover:text-text"
     >
       <LogOut className="size-5" />
-      Sign out
+      {tr("Sign out")}
     </button>
   );
 }
@@ -174,7 +191,10 @@ function MobileTabBar({ nav }: { nav: NavItem[] }) {
           <Link
             key={item.href}
             href={item.href}
-            className={cn('flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px]', active ? 'text-green-text' : 'text-text-muted')}
+            className={cn(
+              "flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px]",
+              active ? "text-green-text" : "text-text-muted",
+            )}
           >
             <item.icon className="size-5" />
             {item.label}

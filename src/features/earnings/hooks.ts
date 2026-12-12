@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { queryKeys, useApi } from '@/shared/api';
-import type { BillingPlan, Money, RedirectUrl, WithdrawInput } from '@/shared/api';
+import type { Money, RedirectUrl, WithdrawInput } from '@/shared/api';
 
 /** Hands the browser to a hosted Stripe page (payout setup, checkout, card entry). */
 function openHostedPage({ url }: RedirectUrl) {
@@ -57,9 +57,18 @@ export function useRequestWithdrawal() {
   });
 }
 
-export function useBrandBilling() {
+/**
+ * The company's billing. Just back from Stripe Checkout, `pollUntilPerks` reads it every
+ * few seconds until Stripe has confirmed Zeyoo Perks (for up to a minute).
+ */
+export function useBrandBilling({ pollUntilPerks = false }: { pollUntilPerks?: boolean } = {}) {
   const api = useApi();
-  return useQuery({ queryKey: queryKeys.brandBilling, queryFn: () => api.getBrandBilling() });
+  return useQuery({
+    queryKey: queryKeys.brandBilling,
+    queryFn: () => api.getBrandBilling(),
+    refetchInterval: (query) =>
+      pollUntilPerks && query.state.data?.perksPlan !== 'active' && query.state.dataUpdateCount < 20 ? 3000 : false,
+  });
 }
 
 export function useBrandLedger() {
@@ -67,26 +76,13 @@ export function useBrandLedger() {
   return useQuery({ queryKey: queryKeys.brandLedger, queryFn: () => api.getBrandLedger() });
 }
 
-export function useBillingPlans() {
+/** Subscribes to Zeyoo Perks: the browser goes to Stripe Checkout to pay. */
+export function useSubscribeToPerks() {
   const api = useApi();
-  return useQuery({ queryKey: queryKeys.billingPlans, queryFn: () => api.getBillingPlans() });
-}
-
-/**
- * Chooses a plan. From Starter it sends the browser to Stripe Checkout; a paying brand
- * is switched in place (Stripe adjusts the next invoice) and the page updates at once.
- */
-export function useSetBillingPlan() {
-  const api = useApi();
-  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (plan: BillingPlan) => api.setBillingPlan(plan),
+    mutationFn: () => api.subscribeToPerks(),
     onSuccess: (change) => {
-      if (change.checkoutUrl) {
-        window.location.assign(change.checkoutUrl);
-        return;
-      }
-      void queryClient.invalidateQueries({ queryKey: queryKeys.brandBilling });
+      if (change.checkoutUrl) window.location.assign(change.checkoutUrl);
     },
   });
 }

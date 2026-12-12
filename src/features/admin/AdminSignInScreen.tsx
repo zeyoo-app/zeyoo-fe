@@ -1,16 +1,17 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 
-import { Button, Field } from '@/design-system';
-import { useApi } from '@/shared/api';
-import { AuthShell } from '@/features/auth/AuthShell';
-import { StepCode } from '@/features/auth/StepCode';
-import { retryAfterSeconds } from '@/features/auth/retryAfter';
-import { useCooldown } from '@/features/auth/useCooldown';
+import { Button, Field } from "@/design-system";
+import { useApi } from "@/shared/api";
+import { AuthShell } from "@/features/auth/AuthShell";
+import { StepCode } from "@/features/auth/StepCode";
+import { retryAfterSeconds } from "@/features/auth/retryAfter";
+import { useCooldown } from "@/features/auth/useCooldown";
 
-import { useStaffSession } from './staffSession';
+import { useStaffSession } from "./staffSession";
+import { tr } from "@/shared/i18n";
 
 /** The backend's own message when it has one, so staff see what actually went wrong. */
 function messageOf(cause: unknown, fallback: string): string {
@@ -27,7 +28,7 @@ export function AdminSignInScreen() {
   const router = useRouter();
   const status = useStaffSession((state) => state.status);
   const signIn = useStaffSession((state) => state.signIn);
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState("");
   const [awaitingCode, setAwaitingCode] = useState(false);
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -35,7 +36,7 @@ export function AdminSignInScreen() {
   const waitSeconds = retryAfterSeconds(error);
 
   useEffect(() => {
-    if (status === 'authenticated') router.replace('/admin/overview');
+    if (status === "authenticated") router.replace("/admin/overview");
   }, [status, router]);
 
   useEffect(() => {
@@ -49,7 +50,7 @@ export function AdminSignInScreen() {
       await api.requestStaffCode(email.trim());
       return true;
     } catch (cause) {
-      setError(messageOf(cause, 'We could not send a code. Try again.'));
+      setError(messageOf(cause, tr("We could not send a code. Try again.")));
       return false;
     } finally {
       setIsPending(false);
@@ -61,9 +62,14 @@ export function AdminSignInScreen() {
     setError(null);
     try {
       signIn(await api.verifyStaffCode({ email: email.trim(), code }));
-      router.replace('/admin/overview');
+      router.replace("/admin/overview");
     } catch (cause) {
-      setError(messageOf(cause, 'That code is invalid or has expired. Check it and try again.'));
+      setError(
+        messageOf(
+          cause,
+          tr("That code is invalid or has expired. Check it and try again."),
+        ),
+      );
     } finally {
       setIsPending(false);
     }
@@ -73,7 +79,7 @@ export function AdminSignInScreen() {
     waitSeconds === null
       ? error
       : remaining > 0
-        ? `Please wait ${remaining} ${remaining === 1 ? 'second' : 'seconds'} before requesting another code.`
+        ? `Please wait ${remaining} ${remaining === 1 ? "second" : "seconds"} before requesting another code.`
         : null;
 
   return (
@@ -81,7 +87,10 @@ export function AdminSignInScreen() {
       {awaitingCode ? (
         <>
           <p className="text-[15px] text-text-muted">
-            If {email.trim()} has back-office access, a 6-digit code is on its way. Enter it below.
+            {tr(
+              "If {trim} has back-office access, a 6-digit code is on its way. Enter it below.",
+              { trim: email.trim() },
+            )}
           </p>
           <StepCode
             onVerify={verify}
@@ -97,7 +106,7 @@ export function AdminSignInScreen() {
       ) : (
         <>
           <Field
-            label="Work email"
+            label={tr("Work email")}
             type="email"
             autoComplete="email"
             placeholder="you@zeyoo.com"
@@ -107,12 +116,12 @@ export function AdminSignInScreen() {
           />
           <Button
             loading={isPending}
-            disabled={!email.includes('@') || isPending || remaining > 0}
+            disabled={!email.includes("@") || isPending || remaining > 0}
             onClick={async () => {
               if (await sendCode()) setAwaitingCode(true);
             }}
           >
-            Continue
+            {tr("Continue")}
           </Button>
         </>
       )}

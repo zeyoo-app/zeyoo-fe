@@ -4,6 +4,12 @@ import type { ZeyooApi } from './ZeyooApi';
 import { readServerSentEvents } from '../ai/sse';
 import { ApiError } from './errors';
 import type {
+  AiIdeasResult,
+  PlatformSettings,
+  FeeOverride,
+  BudgetTransfer,
+  CampaignRiskAlert,
+  Currencies,
   ApprovalOutcome,
   PayoutPreview,
   PreviewPost,
@@ -12,8 +18,13 @@ import type {
   AiSettings,
   AiStreamEvent,
   AiStreamOptions,
-  BillingPlan,
-  BillingPlanDetails,
+  CampaignParticipants,
+  NotificationType,
+  PerkParticipant,
+  PerkParticipation,
+  PerkVoucher,
+  PerksSummary,
+  StoreLocation,
   Role,
   TeamMember,
   CampaignApplication,
@@ -63,10 +74,34 @@ import type {
 
 interface BackendTokens { accessToken: string; refreshToken: string }
 interface BackendAccount { id: string; email: string | null; phone?: string | null; type: string; emailVerifiedAt?: string | null; phoneVerifiedAt?: string | null; organizations?: { organizationId: string; name: string }[]; hasCreatorProfile?: boolean }
-interface BackendOrganization { id: string; name: string; website?: string | null; industry?: string | null; logoUrl?: string | null }
-interface BackendCampaign { id: string; submissionCount?: number; pendingSubmissionCount?: number; title: string; description: string; guidelines?: string | null; platform: string; platforms?: string[]; maxRewardPerCreatorAmount?: number | null; hashtags?: string[]; mentions?: string[]; referenceMaterials?: { name: string; url: string }[]; status: string; currencyCode: string; budgetAmount: number; rewardAmount: number; organization?: { name?: string }; organizationId: string; categoryId?: string | null; startDate?: string; endDate?: string; rewardType?: string; goals?: string | null; audience?: string | null; contentType?: string; coverImageUrl?: string | null }
+interface BackendOrganization { id: string; name: string; website?: string | null; industry?: string | null; logoUrl?: string | null; storeAddress?: string | null; storeCity?: string | null; storeCountryCode?: string | null; storeLat?: number | null; storeLng?: number | null; storeTimezone?: string | null }
+interface BackendCampaign { id: string; submissionCount?: number; pendingSubmissionCount?: number; title: string; description: string; guidelines?: string | null; platform: string; platforms?: string[]; maxRewardPerCreatorAmount?: number | null; hashtags?: string[]; mentions?: string[]; referenceMaterials?: { name: string; url: string }[]; status: string; currencyCode: string; budgetAmount: number | null; rewardAmount: number | null; kind?: 'CASH' | 'PERK'; perk?: BackendCampaignPerk | null; store?: StoreLocation | null; distanceKm?: number | null; spotsLeft?: number | null; organization?: { name?: string }; organizationId: string; categoryId?: string | null; startDate?: string; endDate?: string; rewardType?: string; goals?: string | null; audience?: string | null; contentType?: string; coverImageUrl?: string | null }
 interface BackendFunding { fundingId: string; checkoutUrl?: string | null; amountMinor: number; feeMinor?: number; currencyCode: string; status?: 'PENDING' | 'SUCCEEDED' | 'FAILED' }
-interface BackendPlan { key: string; name: string; priceMinor: number; priceMinorSar: number | null; currencyCode: string; stripePriceId: string | null; maxActiveCampaigns: number | null; platformFeeBps: number; allowsPrivateCampaigns: boolean }
+interface RequestOptions {
+  headers?: Record<string, string>;
+  /** Answer null instead of failing when the thing asked for doesn't exist (yet). */
+  nullOn404?: boolean;
+}
+interface BackendCampaignPerk { title: string; details?: string | null; quantity: number; reservedCount: number; minViews?: number | null; redeemBy: string }
+interface BackendParticipation {
+  id: string; status: string; attempt: number; canRejoin: boolean; joinedAt: string; deadlineAt: string | null; daysLeft: number | null;
+  releaseReason: string | null; submissionId: string | null; voucher: { id: string; status: string } | null; campaign: BackendCampaign;
+}
+interface BackendVoucher {
+  id: string; code: string; perkTitle: string; status: string; issuedAt: string; expiresAt: string; redeemedAt: string | null;
+  campaign: { id: string; title: string }; brand: { name: string; logoUrl: string | null }; store: StoreLocation | null;
+}
+interface BackendParticipants {
+  quantity: number; claimed: number; rewarded: number; redeemed: number;
+  participants: {
+    id: string; creatorUserId: string; creator: { displayName: string; username: string; avatarUrl: string | null } | null; status: string;
+    joinedAt: string; deadlineAt: string | null; daysLeft: number | null; submissionId: string | null; voucherStatus: string | null;
+  }[];
+}
+interface BackendBilling {
+  perksPlan: 'NONE' | 'ACTIVE' | 'PAST_DUE'; perksPrice: Money; monthlySpend: Money; totalFunded: Money;
+  paymentMethodLast4?: string; paymentMethodBrand?: string; planEndsAt?: string; walletBalance: Money; cashFeeBps: number;
+}
 interface BackendProfile { displayName: string; username?: string; avatarUrl?: string | null; headline?: string | null; bio?: string | null; verificationStatus?: string; verificationNote?: string | null }
 interface BackendSubmission {
   id: string; campaignId: string; status: string; creatorUserId: string; createdAt?: string;
@@ -209,8 +244,8 @@ export function createBackendApi(baseUrl: string, channel: SessionChannel = APP_
     return ((await response.json()) as { url: string }).url;
   }
 
-  async function request<T>(method: string, path: string, body?: unknown, authenticate = true, allowRetry = true): Promise<T> {
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  async function request<T>(method: string, path: string, body?: unknown, authenticate = true, allowRetry = true, options: RequestOptions = {}): Promise<T> {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json', ...options.headers };
     if (authenticate) {
       const current = await token();
       if (current) headers.Authorization = `Bearer ${current}`;
@@ -224,11 +259,12 @@ export function createBackendApi(baseUrl: string, channel: SessionChannel = APP_
     if (response.status === 401 && authenticate && accessToken && allowRetry) {
       accessToken = null;
       const renewed = await refreshAccessToken();
-      if (renewed) return request<T>(method, path, body, true, false);
+      if (renewed) return request<T>(method, path, body, true, false, options);
     }
     if (response.status === 401 && authenticate && typeof window !== 'undefined') {
       window.dispatchEvent(new Event(channel.expiredEvent));
     }
+    if (response.status === 404 && options.nullOn404) return null as T;
     if (!response.ok) throw await apiError(response);
     // Actions that return nothing may still answer 200/201 with an empty body.
     const text = await response.text();
@@ -364,11 +400,79 @@ export function createBackendApi(baseUrl: string, channel: SessionChannel = APP_
     async fundCampaignFromWallet({ campaignId, amount }) {
       return mapFunding(await request<BackendFunding>('POST', `/campaigns/${campaignId}/funding/wallet`, { amountMinor: amount.minorUnits }));
     },
+    async getMovableBudget(campaignId) {
+      const [{ movableMinor }, campaign] = await Promise.all([
+        request<{ movableMinor: number }>('GET', `/campaigns/${campaignId}/budget-transfers/movable`),
+        request<BackendCampaign>('GET', `/campaigns/${campaignId}`),
+      ]);
+      return { minorUnits: movableMinor, currency: campaign.currencyCode };
+    },
+    async moveCampaignBudget({ campaignId, amount, toCampaignId, reason }) {
+      return mapBudgetTransfer(await request<BackendBudgetTransfer>('POST', `/campaigns/${campaignId}/budget-transfers`, { amountMinor: amount.minorUnits, toCampaignId, reason }));
+    },
+    async getBudgetTransfers(campaignId) {
+      return (await request<BackendBudgetTransfer[]>('GET', `/campaigns/${campaignId}/budget-transfers`)).map(mapBudgetTransfer);
+    },
+    async getCampaignRiskAlerts(campaignId) {
+      const alerts = await request<(Omit<CampaignRiskAlert, 'level'> & { level: 'LOW' | 'MEDIUM' | 'HIGH' })[]>('GET', `/campaigns/${campaignId}/risk-alerts`);
+      return alerts.map((alert) => ({ ...alert, level: alert.level.toLowerCase() as CampaignRiskAlert['level'] }));
+    },
+    async getCurrencies() { return request<Currencies>('GET', '/currencies'); },
     async setCampaignStatus({ campaignId, status }) {
       if (status === 'draft') throw new Error('Published campaigns cannot be returned to draft.');
       return mapCampaign(await request<BackendCampaign>('POST', `/campaigns/${campaignId}/${status === 'live' ? 'publish' : 'close'}`), organizationName);
     },
-    async getDiscoverCampaigns() { return (await request<BackendCampaign[]>('GET', '/campaigns/discover')).map((item) => mapCampaign(item, item.organization?.name ?? 'Brand')); },
+    async getDiscoverCampaigns(options) {
+      const query = new URLSearchParams({ kind: (options?.kind ?? 'all').toUpperCase(), sort: (options?.sort ?? 'newest').toUpperCase() });
+      // The position goes in a header, not the URL, so it never lands in access logs.
+      const headers = options?.location ? { 'X-Client-Location': `${options.location.lat},${options.location.lng}` } : undefined;
+      const campaigns = await request<BackendCampaign[]>('GET', `/campaigns/discover?${query}`, undefined, true, true, { headers });
+      return campaigns.map((item) => mapCampaign(item, item.organization?.name ?? 'Brand'));
+    },
+    async createPerkCampaign(input) {
+      const id = await currentOrganizationId();
+      const value = await request<BackendCampaign>('POST', `/organizations/${id}/campaigns`, {
+        kind: 'PERK',
+        title: input.title,
+        description: input.brief,
+        guidelines: serializeGuidelines(input.requirements),
+        platforms: input.platforms.map((item) => item.toUpperCase()),
+        hashtags: input.requirements.hashtags,
+        mentions: input.requirements.mentions,
+        referenceMaterials: (input.referenceMaterials ?? []).map(({ name, url }) => ({ name, url })),
+        contentType: 'UGC',
+        categoryId: input.categoryId,
+        coverImageUrl: await hostedImageUrl(input.coverImageUrl),
+        endDate: input.endDate,
+        perk: { title: input.perk.title, quantity: input.perk.quantity, redeemBy: input.perk.redeemBy, minViews: input.perk.minViews },
+      });
+      return mapCampaign(value, organizationName);
+    },
+    async subscribeAndPublish(campaignId) {
+      const result = await request<
+        | { status: 'PUBLISHED' }
+        | { status: 'REQUIRES_ACTION'; confirmUrl: string | null }
+        | { status: 'CHECKOUT'; checkoutUrl: string }
+      >('POST', `/campaigns/${campaignId}/subscribe-and-publish`, { client: 'web' });
+      if (result.status === 'PUBLISHED') return { status: 'published' };
+      if (result.status === 'CHECKOUT') return { status: 'checkout', url: result.checkoutUrl };
+      if (!result.confirmUrl) throw new ApiError('Your bank needs to confirm this payment. Try again in a moment.');
+      return { status: 'confirm', url: result.confirmUrl };
+    },
+    async participate(campaignId) { return mapParticipation(await request<BackendParticipation>('POST', `/campaigns/${campaignId}/participation`)); },
+    async getMyParticipation(campaignId) {
+      // Not joined yet is an ordinary answer here, not an error.
+      const value = await request<BackendParticipation | null>('GET', `/campaigns/${campaignId}/participation`, undefined, true, true, { nullOn404: true });
+      return value ? mapParticipation(value) : null;
+    },
+    async leaveParticipation(campaignId) { await request<void>('DELETE', `/campaigns/${campaignId}/participation`); },
+    async getMyParticipations() { return (await request<BackendParticipation[]>('GET', '/me/participations')).map(mapParticipation); },
+    async getMyVouchers() { return (await request<BackendVoucher[]>('GET', '/me/vouchers')).map(mapVoucher); },
+    async getVoucher(voucherId) { return mapVoucher(await request<BackendVoucher>('GET', `/vouchers/${voucherId}`)); },
+    async redeemVoucher(voucherId) { return mapVoucher(await request<BackendVoucher>('POST', `/vouchers/${voucherId}/redeem`)); },
+    async getCampaignParticipants(campaignId) { return mapParticipants(await request<BackendParticipants>('GET', `/campaigns/${campaignId}/participants`)); },
+    async getPerksSummary() { const id = await currentOrganizationId(); return request<PerksSummary>('GET', `/organizations/${id}/perks/summary`); },
+    async updateStoreLocation(input) { const id = await currentOrganizationId(); await request('PUT', `/organizations/${id}/store`, input); },
     async getCampaignSubmissions(campaignId) {
       const [submissions, earnings] = await Promise.all([
         request<BackendSubmission[]>('GET', `/campaigns/${campaignId}/submissions`),
@@ -476,13 +580,13 @@ export function createBackendApi(baseUrl: string, channel: SessionChannel = APP_
         request<BackendOrganization>('GET', `/organizations/${id}`),
         request<BackendMember[]>('GET', `/organizations/${id}/members`),
       ]);
-      return { organizationName: organization.name, website: organization.website ?? undefined, industry: organization.industry ?? undefined, logoUrl: organization.logoUrl ?? undefined, plan: 'Growth', teamMembers: team.map(mapMember) };
+      return { organizationName: organization.name, website: organization.website ?? undefined, industry: organization.industry ?? undefined, logoUrl: organization.logoUrl ?? undefined, store: storeOf(organization), teamMembers: team.map(mapMember) };
     },
     async updateBrandProfile(input) {
       const id = await currentOrganizationId();
       const organization = await request<BackendOrganization>('PATCH', `/organizations/${id}`, { ...input, logoUrl: await hostedImageUrl(input.logoUrl) });
       organizationName = organization.name;
-      return { organizationName: organization.name, website: organization.website ?? undefined, industry: organization.industry ?? undefined, logoUrl: organization.logoUrl ?? undefined, plan: 'Growth', teamMembers: [] };
+      return { organizationName: organization.name, website: organization.website ?? undefined, industry: organization.industry ?? undefined, logoUrl: organization.logoUrl ?? undefined, store: storeOf(organization), teamMembers: [] };
     },
     getCreatorProfile: readCreatorProfile,
     async updateProfile(input) { await request('PATCH', '/creator-profile', { displayName: input.displayName, username: input.username, bio: input.bio, avatarUrl: await hostedImageUrl(input.avatarUrl) }); return readCreatorProfile(); },
@@ -539,7 +643,21 @@ export function createBackendApi(baseUrl: string, channel: SessionChannel = APP_
     async connectPayout() { return request('POST', '/me/payout/connect'); },
     async requestWithdrawal({ amount }) { await request('POST', '/me/withdrawals', { amountMinor: amount.minorUnits, currencyCode: amount.currency }); return this.getWallet(); },
     async getBrandLedger() { const id = await currentOrganizationId(); return request('GET', `/organizations/${id}/ledger`); },
-    async getBrandBilling() { const id = await currentOrganizationId(); return request('GET', `/organizations/${id}/billing`); },
+    async getBrandBilling() {
+      const id = await currentOrganizationId();
+      const billing = await request<BackendBilling>('GET', `/organizations/${id}/billing`);
+      return {
+        perksPlan: billing.perksPlan === 'ACTIVE' ? 'active' : billing.perksPlan === 'PAST_DUE' ? 'past_due' : 'none',
+        perksPrice: billing.perksPrice,
+        monthlySpend: billing.monthlySpend,
+        totalFunded: billing.totalFunded,
+        paymentMethodLast4: billing.paymentMethodLast4,
+        paymentMethodBrand: billing.paymentMethodBrand,
+        cashFeeBps: billing.cashFeeBps,
+        planEndsAt: billing.planEndsAt,
+        walletBalance: billing.walletBalance,
+      };
+    },
     async topUpWallet(amount) {
       const id = await currentOrganizationId();
       const topUp = await request<{ amountMinor: number; currencyCode: string; status: 'PENDING' | 'SUCCEEDED' | 'FAILED'; checkoutUrl: string | null }>('POST', `/organizations/${id}/wallet/top-ups`, { amountMinor: amount.minorUnits, client: 'web' });
@@ -549,11 +667,10 @@ export function createBackendApi(baseUrl: string, channel: SessionChannel = APP_
         checkoutUrl: topUp.checkoutUrl ?? undefined,
       };
     },
-    async getBillingPlans() { return (await request<BackendPlan[]>('GET', '/billing/plans')).map(mapPlan); },
-    async setBillingPlan(plan) {
+    async subscribeToPerks() {
       const id = await currentOrganizationId();
-      const result = await request<{ url: string | null; changed?: boolean }>('POST', `/organizations/${id}/subscription/checkout`, { planKey: plan.toLowerCase() });
-      return { checkoutUrl: result.url ?? undefined, changedInPlace: Boolean(result.changed) };
+      const result = await request<{ url: string }>('POST', `/organizations/${id}/subscription/checkout`, { client: 'web' });
+      return { checkoutUrl: result.url };
     },
     async cancelBillingPlan() { const id = await currentOrganizationId(); return request<{ planEndsAt: string }>('POST', `/organizations/${id}/subscription/cancel`); },
     async resumeBillingPlan() { const id = await currentOrganizationId(); await request('POST', `/organizations/${id}/subscription/resume`); },
@@ -618,6 +735,13 @@ export function createBackendApi(baseUrl: string, channel: SessionChannel = APP_
       await request('POST', `/admin/withdrawals/${withdrawalId}/${action}`, action === 'hold' ? { reason } : undefined);
     },
     async getAdminCategories() { return request<AdminCategory[]>('GET', '/admin/categories'); },
+    async getPlatformSettings() { return request<PlatformSettings>('GET', '/admin/settings/platform'); },
+    async updatePlatformSettings(input) { return request<PlatformSettings>('PUT', '/admin/settings/platform', input); },
+    async getFeeOverrides() { return request<FeeOverride[]>('GET', '/admin/settings/fee-overrides'); },
+    async setFeeOverride({ organizationId, cashFeeBps, reason }) {
+      await request('PUT', `/admin/settings/fee-overrides/${organizationId}`, { cashFeeBps, reason });
+    },
+    async clearFeeOverride(organizationId) { await request('DELETE', `/admin/settings/fee-overrides/${organizationId}`); },
     async createAdminCategory(name) { await request('POST', '/admin/campaign-categories', { name }); },
     async getAdminAuditLog(page = 1) { return request<AdminPage<AdminAuditEntry>>('GET', `/admin/audit-log?page=${page}`); },
     async getAdminDisputes(scope) { return (await request<BackendDispute[]>('GET', `/admin/disputes?scope=${scope}`)).map(mapDispute); },
@@ -640,6 +764,15 @@ export function createBackendApi(baseUrl: string, channel: SessionChannel = APP_
     },
     streamContentIdeas(input, options) {
       return streamAssistant('/ai/content-ideas/stream', { campaignId: input.campaignId, focus: input.focus || undefined, language: input.language }, options);
+    },
+    async getSavedContentIdeas(campaignId) {
+      const { data } = await request<{ data: { data: AiIdeasResult; focus: string | null; language: string; savedAt: string } | null }>('GET', `/ai/content-ideas/${campaignId}`);
+      if (!data) return null;
+      return {
+        input: { campaignId, focus: data.focus ?? undefined, language: data.language === 'ar' ? 'ar' : 'en' },
+        result: data.data,
+        savedAt: data.savedAt,
+      };
     },
     async getAiSettings() { return request<AiSettings>('GET', '/admin/ai/settings'); },
     async getAiModels(provider) { return request<AiModel[]>('GET', `/admin/ai/providers/${provider}/models`); },
@@ -681,7 +814,107 @@ function mapSession(account: BackendAccount): Session {
 
 function mapCampaign(value: BackendCampaign, brandName: string): Campaign {
   const currency = value.currencyCode || 'USD';
-  return { id: value.id, title: value.title, brandName, platform: platform(value.platform), platforms: (value.platforms?.length ? value.platforms : [value.platform]).map(platform), contentType: value.contentType === 'CLIPPING' ? 'clipping' : 'ugc', endDate: value.endDate, coverImageUrl: value.coverImageUrl ?? undefined, rewardType: value.rewardType === 'FIXED_PER_ITEM' ? 'per_item' : 'per_view', ratePerThousandViews: { minorUnits: value.rewardAmount, currency }, goals: value.goals ?? undefined, audience: value.audience ?? undefined, startDate: value.startDate, budget: { minorUnits: value.budgetAmount, currency }, budgetSpent: { minorUnits: 0, currency }, perCreatorCap: { minorUnits: value.maxRewardPerCreatorAmount ?? value.budgetAmount, currency }, status: value.status === 'PUBLISHED' ? 'live' : value.status === 'CLOSED' ? 'closed' : 'draft', brief: value.description, requirements: { hashtags: value.hashtags ?? [], mentions: value.mentions ?? [], contentRules: parseGuidelines(value.guidelines), disclosureRequired: true }, submissionCount: value.submissionCount ?? 0, pendingSubmissionCount: value.pendingSubmissionCount ?? 0, referenceMaterials: (value.referenceMaterials ?? []).map((material, index) => ({ id: `${value.id}-${index}`, name: material.name, url: material.url })) };
+  // Perk campaigns have no money terms, so these come back null.
+  const budgetAmount = value.budgetAmount ?? 0;
+  const perk = value.kind === 'PERK' && value.perk ? value.perk : null;
+  return {
+    id: value.id,
+    kind: value.kind === 'PERK' ? 'perk' : 'cash',
+    perk: perk
+      ? {
+          title: perk.title,
+          details: perk.details ?? undefined,
+          quantity: perk.quantity,
+          claimed: perk.reservedCount,
+          spotsLeft: value.spotsLeft ?? Math.max(0, perk.quantity - perk.reservedCount),
+          minViews: perk.minViews ?? undefined,
+          redeemBy: perk.redeemBy,
+        }
+      : undefined,
+    store: value.store ?? undefined,
+    distanceKm: value.distanceKm ?? undefined,
+    title: value.title,
+    brandName,
+    platform: platform(value.platform),
+    platforms: (value.platforms?.length ? value.platforms : [value.platform]).map(platform),
+    contentType: value.contentType === 'CLIPPING' ? 'clipping' : 'ugc',
+    endDate: value.endDate,
+    coverImageUrl: value.coverImageUrl ?? undefined,
+    rewardType: value.rewardType === 'FIXED_PER_ITEM' ? 'per_item' : 'per_view',
+    ratePerThousandViews: { minorUnits: value.rewardAmount ?? 0, currency },
+    goals: value.goals ?? undefined,
+    audience: value.audience ?? undefined,
+    startDate: value.startDate,
+    budget: { minorUnits: budgetAmount, currency },
+    budgetSpent: { minorUnits: 0, currency },
+    perCreatorCap: { minorUnits: value.maxRewardPerCreatorAmount ?? budgetAmount, currency },
+    status: value.status === 'PUBLISHED' ? 'live' : value.status === 'PAUSED' ? 'paused' : value.status === 'CLOSED' ? 'closed' : 'draft',
+    brief: value.description,
+    requirements: { hashtags: value.hashtags ?? [], mentions: value.mentions ?? [], contentRules: parseGuidelines(value.guidelines), disclosureRequired: true },
+    submissionCount: value.submissionCount ?? 0,
+    pendingSubmissionCount: value.pendingSubmissionCount ?? 0,
+    referenceMaterials: (value.referenceMaterials ?? []).map((material, index) => ({ id: `${value.id}-${index}`, name: material.name, url: material.url })),
+  };
+}
+
+function storeOf(organization: BackendOrganization): StoreLocation | undefined {
+  const { storeAddress, storeCity, storeCountryCode, storeLat, storeLng, storeTimezone } = organization;
+  if (!storeAddress || !storeCity || !storeCountryCode || storeLat == null || storeLng == null) return undefined;
+  return { address: storeAddress, city: storeCity, countryCode: storeCountryCode, lat: storeLat, lng: storeLng, timezone: storeTimezone ?? 'UTC' };
+}
+
+function mapParticipation(value: BackendParticipation): PerkParticipation {
+  return {
+    id: value.id,
+    status: value.status.toLowerCase() as PerkParticipation['status'],
+    attempt: value.attempt,
+    canRejoin: value.canRejoin,
+    joinedAt: value.joinedAt,
+    deadlineAt: value.deadlineAt ?? undefined,
+    daysLeft: value.daysLeft ?? undefined,
+    releaseReason: (value.releaseReason?.toLowerCase() ?? undefined) as PerkParticipation['releaseReason'],
+    submissionId: value.submissionId ?? undefined,
+    voucher: value.voucher ? { id: value.voucher.id, status: value.voucher.status.toLowerCase() as PerkVoucher['status'] } : undefined,
+    campaign: mapCampaign(value.campaign, value.campaign.organization?.name ?? 'Brand'),
+  };
+}
+
+function mapVoucher(value: BackendVoucher): PerkVoucher {
+  return {
+    id: value.id,
+    code: value.code,
+    perkTitle: value.perkTitle,
+    status: value.status.toLowerCase() as PerkVoucher['status'],
+    issuedAt: value.issuedAt,
+    expiresAt: value.expiresAt,
+    redeemedAt: value.redeemedAt ?? undefined,
+    campaignId: value.campaign.id,
+    campaignTitle: value.campaign.title,
+    brandName: value.brand.name,
+    store: value.store ?? undefined,
+  };
+}
+
+function mapParticipants(value: BackendParticipants): CampaignParticipants {
+  return {
+    quantity: value.quantity,
+    claimed: value.claimed,
+    rewarded: value.rewarded,
+    redeemed: value.redeemed,
+    participants: value.participants.map((item) => ({
+      id: item.id,
+      creatorId: item.creatorUserId,
+      creatorName: item.creator?.displayName ?? 'Creator',
+      creatorHandle: item.creator ? `@${item.creator.username}` : '',
+      creatorAvatarUrl: item.creator?.avatarUrl ?? undefined,
+      status: item.status.toLowerCase() as PerkParticipant['status'],
+      joinedAt: item.joinedAt,
+      deadlineAt: item.deadlineAt ?? undefined,
+      daysLeft: item.daysLeft ?? undefined,
+      submissionId: item.submissionId ?? undefined,
+      voucherStatus: (item.voucherStatus?.toLowerCase() ?? undefined) as PerkParticipant['voucherStatus'],
+    })),
+  };
 }
 
 interface BackendCampaignEarnings { currencyCode: string; creators: { creatorUserId: string; views: number; accruedMinor: number; paused: boolean; risk: string }[] }
@@ -888,6 +1121,7 @@ function pickNotificationPreferences(value: NotificationPreferences): Notificati
     submissionUpdates: value.submissionUpdates,
     payoutUpdates: value.payoutUpdates,
     campaignInvites: value.campaignInvites,
+    perkUpdates: value.perkUpdates ?? true,
     productNews: value.productNews,
   };
 }
@@ -1004,15 +1238,28 @@ function mapFunding(value: BackendFunding): CampaignFunding {
   };
 }
 
-function mapPlan(value: BackendPlan): BillingPlanDetails {
+interface BackendBudgetTransfer {
+  id: string;
+  fromCampaignId: string;
+  fromCampaignTitle: string;
+  toCampaignId: string | null;
+  toCampaignTitle: string | null;
+  amount: number;
+  currencyCode: string;
+  reason: string;
+  createdAt: string;
+}
+
+function mapBudgetTransfer(value: BackendBudgetTransfer): BudgetTransfer {
   return {
-    plan: value.name as BillingPlan,
-    priceUsd: { minorUnits: value.priceMinor, currency: value.currencyCode },
-    priceSar: { minorUnits: value.priceMinorSar ?? 0, currency: 'SAR' },
-    maxActiveCampaigns: value.maxActiveCampaigns,
-    platformFeePercent: value.platformFeeBps / 100,
-    allowsPrivateCampaigns: value.allowsPrivateCampaigns,
-    purchasable: value.stripePriceId !== null && value.priceMinor > 0,
+    id: value.id,
+    fromCampaignId: value.fromCampaignId,
+    fromCampaignTitle: value.fromCampaignTitle,
+    toCampaignId: value.toCampaignId,
+    toCampaignTitle: value.toCampaignTitle,
+    amount: { minorUnits: value.amount, currency: value.currencyCode },
+    reason: value.reason,
+    createdAt: value.createdAt,
   };
 }
 
@@ -1079,7 +1326,12 @@ function platform(value: string): Campaign['platform'] { return value === 'INSTA
 function describeCampaign(input: { brief: string; title: string }) { return input.brief || input.title; }
 function serializeGuidelines(requirements: CampaignRequirements) { return requirements.contentRules.join('\n'); }
 function parseGuidelines(value?: string | null) { return value?.split('\n').map((item) => item.trim()).filter(Boolean) ?? []; }
-function notificationType(value: string): 'campaign' | 'submission' | 'payout' | 'system' { return value.includes('SUBMISSION') ? 'submission' : /PAYOUT|EARNING|WITHDRAWAL|REFUND/.test(value) ? 'payout' : /CAMPAIGN|INVITE|APPLICATION|FRAUD/.test(value) ? 'campaign' : 'system'; }
+function notificationType(value: string): NotificationType {
+  if (value === 'PERK_PARTICIPANT_JOINED') return 'participant';
+  if (/PERK_DEADLINE|PERK_SPOT/.test(value)) return 'deadline';
+  if (value.startsWith('PERK_')) return 'perk';
+  if (/SUBSCRIPTION|BILLING|PLAN/.test(value)) return 'billing';
+  return value.includes('SUBMISSION') ? 'submission' : /PAYOUT|EARNING|WITHDRAWAL|REFUND/.test(value) ? 'payout' : /CAMPAIGN|INVITE|APPLICATION|FRAUD/.test(value) ? 'campaign' : 'system'; }
 
 interface BackendCommunitySubmission {
   id: string;

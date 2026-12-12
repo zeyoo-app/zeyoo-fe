@@ -1,33 +1,90 @@
-'use client';
+"use client";
 
-import { AsyncContent, PageHeader, StatCard } from '@/design-system';
+import { useState } from "react";
 
-import { CampaignCard } from './CampaignCard';
-import { useBrandDashboard } from './hooks';
+import {
+  AsyncContent,
+  PageHeader,
+  SegmentedToggle,
+  StatCard,
+} from "@/design-system";
 
-export function BrandDashboardScreen() {
+import { CampaignCard } from "./CampaignCard";
+import { useBrandDashboard } from "./hooks";
+import { tr } from "@/shared/i18n";
+import { PerksDashboard } from "../perks/PerksDashboard";
+
+type DashboardTab = "cash" | "perks";
+
+/** The company dashboard: Cash campaigns and their spend, or the Perks plan and its perks. */
+export function BrandDashboardScreen({
+  initialTab = "cash",
+}: {
+  initialTab?: DashboardTab;
+}) {
   const query = useBrandDashboard();
+  const [tab, setTab] = useState<DashboardTab>(initialTab);
 
   return (
-    <AsyncContent isLoading={query.isLoading} isError={query.isError} data={query.data}>
+    <AsyncContent
+      isLoading={query.isLoading}
+      isError={query.isError}
+      data={query.data}
+    >
       {(dashboard) => (
         <>
-          <PageHeader eyebrow="Dashboard" title={`Welcome back, ${dashboard.greetingName}`} />
+          <PageHeader
+            eyebrow={tr("Dashboard")}
+            title={tr("Welcome back, {greetingName}", {
+              greetingName: dashboard.greetingName,
+            })}
+          />
 
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {dashboard.stats.map((stat) => (
-              <StatCard key={stat.label} value={stat.value} label={stat.label} caption={stat.caption} />
-            ))}
+          <div className="mb-6 max-w-xs">
+            <SegmentedToggle
+              ariaLabel={tr("Campaign type")}
+              value={tab}
+              onChange={setTab}
+              options={[
+                { value: "cash", label: tr("Cash") },
+                { value: "perks", label: tr("Perks") },
+              ]}
+            />
           </div>
 
-          <section className="mt-8">
-            <h2 className="mb-3 font-display text-lg font-semibold text-text">Active campaigns</h2>
-            <div className="grid gap-4 sm:grid-cols-2">
-              {dashboard.activeCampaigns.map((campaign) => (
-                <CampaignCard key={campaign.id} campaign={campaign} href={`/brand/campaigns/${campaign.id}`} />
-              ))}
-            </div>
-          </section>
+          {tab === "perks" ? (
+            <PerksDashboard />
+          ) : (
+            <>
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                {dashboard.stats.map((stat) => (
+                  <StatCard
+                    key={stat.label}
+                    value={stat.value}
+                    label={stat.label}
+                    caption={stat.caption}
+                  />
+                ))}
+              </div>
+
+              <section className="mt-8">
+                <h2 className="mb-3 font-display text-lg font-semibold text-text">
+                  {tr("Active campaigns")}
+                </h2>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {dashboard.activeCampaigns
+                    .filter((campaign) => campaign.kind !== "perk")
+                    .map((campaign) => (
+                      <CampaignCard
+                        key={campaign.id}
+                        campaign={campaign}
+                        href={`/brand/campaigns/${campaign.id}`}
+                      />
+                    ))}
+                </div>
+              </section>
+            </>
+          )}
         </>
       )}
     </AsyncContent>

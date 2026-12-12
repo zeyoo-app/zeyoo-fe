@@ -218,3 +218,40 @@ export function useTestAiConnection() {
   const api = useApi();
   return useMutation({ mutationFn: () => api.testAiConnection() });
 }
+
+export function usePlatformSettings() {
+  const api = useApi();
+  return useQuery({ queryKey: [...ROOT, 'platform-settings'], queryFn: () => api.getPlatformSettings() });
+}
+
+export function useUpdatePlatformSettings() {
+  const api = useApi();
+  const refresh = useRefreshAdmin();
+  return useMutation({
+    mutationFn: (input: Parameters<typeof api.updatePlatformSettings>[0]) => api.updatePlatformSettings(input),
+    onSuccess: refresh,
+  });
+}
+
+export function useFeeOverrides() {
+  const api = useApi();
+  return useQuery({ queryKey: [...ROOT, 'fee-overrides'], queryFn: () => api.getFeeOverrides() });
+}
+
+export function useSetFeeOverride() {
+  const api = useApi();
+  const refresh = useRefreshAdmin();
+  return useMutation({
+    mutationFn: (input: { organizationId: string; cashFeeBps: number; reason: string }) => api.setFeeOverride(input),
+    onSuccess: refresh,
+  });
+}
+
+export function useClearFeeOverride() {
+  const api = useApi();
+  const refresh = useRefreshAdmin();
+  return useMutation({
+    mutationFn: (organizationId: string) => api.clearFeeOverride(organizationId),
+    onSuccess: refresh,
+  });
+}

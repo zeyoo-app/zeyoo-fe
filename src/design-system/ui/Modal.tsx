@@ -1,7 +1,8 @@
-'use client';
+"use client";
 
-import { useEffect, type ReactNode } from 'react';
-import { X } from 'lucide-react';
+import { useEffect, type ReactNode } from "react";
+import { X } from "lucide-react";
+import { tr } from "@/shared/i18n";
 
 /**
  * A centered modal dialog. Closes on backdrop click or Escape. The single overlay
@@ -24,10 +25,10 @@ export function Modal({
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+      if (event.key === "Escape") onClose();
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
   if (!open) return null;
@@ -43,13 +44,15 @@ export function Modal({
         aria-modal="true"
         aria-label={title}
         onClick={(event) => event.stopPropagation()}
-        className={`max-h-[92vh] w-full overflow-y-auto rounded-t-3xl border border-border bg-surface p-6 shadow-2xl sm:rounded-2xl ${wide ? 'max-w-xl' : 'max-w-md'}`}
+        className={`max-h-[92vh] w-full overflow-y-auto rounded-t-3xl border border-border bg-surface p-6 shadow-2xl sm:rounded-2xl ${wide ? "max-w-xl" : "max-w-md"}`}
       >
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-display text-lg font-semibold text-text">{title}</h2>
+          <h2 className="font-display text-lg font-semibold text-text">
+            {title}
+          </h2>
           <button
             onClick={onClose}
-            aria-label="Close"
+            aria-label={tr("Close")}
             className="rounded-lg p-1 text-text-muted hover:bg-surface-hover"
           >
             <X className="size-5" />

@@ -1,7 +1,16 @@
-'use client';
+"use client";
 
-import { useRouter } from 'next/navigation';
-import { Bell, Building2, CreditCard, Crown, FileText, LifeBuoy, Settings, Users } from 'lucide-react';
+import { useRouter } from "next/navigation";
+import {
+  Bell,
+  Building2,
+  CreditCard,
+  Crown,
+  FileText,
+  LifeBuoy,
+  Settings,
+  Users,
+} from "lucide-react";
 
 import {
   AsyncContent,
@@ -12,13 +21,14 @@ import {
   ListRow,
   PageHeader,
   useConfirm,
-} from '@/design-system';
-import { useAuthStore } from '@/shared/auth';
+} from "@/design-system";
+import { useAuthStore } from "@/shared/auth";
 
-import { useBrandBilling } from '../earnings/hooks';
+import { useBrandBilling } from "../earnings/hooks";
 
-import { useBrandProfile } from './hooks';
-import { useDeleteAccount } from './useDeleteAccount';
+import { useBrandProfile } from "./hooks";
+import { useDeleteAccount } from "./useDeleteAccount";
+import { tr } from "@/shared/i18n";
 
 /** Profile hub: brand identity, the account list, and sign-out pinned to the bottom. */
 export function BrandProfileScreen() {
@@ -33,26 +43,32 @@ export function BrandProfileScreen() {
 
   async function onSignOut() {
     const confirmed = await confirm({
-      title: 'Sign out?',
-      confirmLabel: 'Sign out',
-      tone: 'danger',
+      title: tr("Sign out?"),
+      confirmLabel: tr("Sign out"),
+      tone: "danger",
     });
     if (!confirmed) return;
     signOut();
-    router.replace('/sign-in');
+    router.replace("/sign-in");
   }
 
   return (
     <div className="flex min-h-full flex-col">
-      <PageHeader title="Profile" />
+      <PageHeader title={tr("Profile")} />
 
       <div className="flex items-center gap-3.5">
-        <Avatar name={session?.displayName ?? 'Z'} src={profile.data?.logoUrl} size={52} />
+        <Avatar
+          name={session?.displayName ?? "Z"}
+          src={profile.data?.logoUrl}
+          size={52}
+        />
         <div className="min-w-0">
           <p className="font-display text-[15px] font-semibold text-text">
-            {session?.displayName ?? 'Zeyoo user'}
+            {session?.displayName ?? tr("Zeyoo user")}
           </p>
-          {session?.email ? <p className="truncate text-sm text-text-muted">{session.email}</p> : null}
+          {session?.email ? (
+            <p className="truncate text-sm text-text-muted">{session.email}</p>
+          ) : null}
         </div>
       </div>
 
@@ -65,77 +81,87 @@ export function BrandProfileScreen() {
           <div className="mt-6">
             <Card className="flex flex-col px-5 py-0">
               <ListRow
-                title="Business info"
-                subtitle="Logo, website, and industry"
+                title={tr("Business info")}
+                subtitle={tr("Logo, website, and industry")}
                 leading={<RowIcon icon={Building2} />}
-                onPress={() => router.push('/brand/business-info')}
+                onPress={() => router.push("/brand/business-info")}
               />
               <Divider />
               <ListRow
-                title="Subscription"
-                subtitle={billing.data ? `${billing.data.plan} tier` : undefined}
+                title={tr("Perks Subscription")}
+                subtitle={
+                  billing.data
+                    ? billing.data.perksPlan === "none"
+                      ? tr("Get Perks")
+                      : billing.data.perksPlan === "past_due"
+                        ? tr("Payment failed")
+                        : tr("Active")
+                    : undefined
+                }
                 leading={<RowIcon icon={Crown} />}
-                onPress={() => router.push('/brand/subscription')}
+                onPress={() => router.push("/brand/subscription")}
               />
               <Divider />
               <ListRow
-                title="Payment Method"
+                title={tr("Payment Method")}
                 subtitle={
                   billing.data?.paymentMethodLast4
-                    ? `Visa •••• ${billing.data.paymentMethodLast4}`
-                    : 'Add a card'
+                    ? tr("Visa •••• {paymentMethodLast4}", {
+                        paymentMethodLast4: billing.data.paymentMethodLast4,
+                      })
+                    : tr("Add a card")
                 }
                 leading={<RowIcon icon={CreditCard} />}
-                onPress={() => router.push('/brand/payment-method')}
+                onPress={() => router.push("/brand/payment-method")}
               />
               <Divider />
               <ListRow
-                title="Team"
+                title={tr("Team")}
                 subtitle={`${data.teamMembers.length} members`}
                 leading={<RowIcon icon={Users} />}
-                onPress={() => router.push('/brand/team')}
+                onPress={() => router.push("/brand/team")}
               />
               <Divider />
               <ListRow
-                title="Settings"
-                subtitle="Appearance and language"
+                title={tr("Settings")}
+                subtitle={tr("Appearance and language")}
                 leading={<RowIcon icon={Settings} />}
-                onPress={() => router.push('/settings')}
+                onPress={() => router.push("/settings")}
               />
               <Divider />
               <ListRow
-                title="Notifications"
-                subtitle="What Zeyoo sends you, and how often"
+                title={tr("Notifications")}
+                subtitle={tr("What Zeyoo sends you, and how often")}
                 leading={<RowIcon icon={Bell} />}
-                onPress={() => router.push('/settings/notifications')}
+                onPress={() => router.push("/settings/notifications")}
               />
               <Divider />
               <ListRow
-                title="Legal & privacy"
-                subtitle="Terms, privacy policy"
+                title={tr("Legal & privacy")}
+                subtitle={tr("Terms, privacy policy")}
                 leading={<RowIcon icon={FileText} />}
-                onPress={() => router.push('/settings/legal')}
+                onPress={() => router.push("/settings/legal")}
               />
               <Divider />
               <ListRow
-                title="Campaign Rules"
-                subtitle="What creators and brands agree to"
+                title={tr("Campaign Rules")}
+                subtitle={tr("What creators and brands agree to")}
                 leading={<RowIcon icon={FileText} />}
-                onPress={() => router.push('/campaign-rules')}
+                onPress={() => router.push("/campaign-rules")}
               />
               <Divider />
               <ListRow
-                title="Disputes"
-                subtitle="Problems you have raised with support"
+                title={tr("Disputes")}
+                subtitle={tr("Problems you have raised with support")}
                 leading={<RowIcon icon={LifeBuoy} />}
-                onPress={() => router.push('/disputes')}
+                onPress={() => router.push("/disputes")}
               />
               <Divider />
               <ListRow
-                title="Help & support"
-                subtitle="Get help or contact us"
+                title={tr("Help & support")}
+                subtitle={tr("Get help or contact us")}
                 leading={<RowIcon icon={LifeBuoy} />}
-                onPress={() => router.push('/settings/help')}
+                onPress={() => router.push("/settings/help")}
               />
             </Card>
           </div>
@@ -144,11 +170,19 @@ export function BrandProfileScreen() {
 
       <div className="mt-auto pt-6">
         <Button variant="secondary" onClick={onSignOut}>
-          Sign out
+          {tr("Sign out")}
         </Button>
-        {deletion.error ? <p className="mt-2 text-center text-xs text-danger">{deletion.error}</p> : null}
-        <Button variant="ghost" loading={deletion.isDeleting} onClick={deletion.requestDeletion}>
-          Delete account
+        {deletion.error ? (
+          <p className="mt-2 text-center text-xs text-danger">
+            {deletion.error}
+          </p>
+        ) : null}
+        <Button
+          variant="ghost"
+          loading={deletion.isDeleting}
+          onClick={deletion.requestDeletion}
+        >
+          {tr("Delete account")}
         </Button>
       </div>
     </div>

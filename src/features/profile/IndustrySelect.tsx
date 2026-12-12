@@ -1,10 +1,11 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { useState } from "react";
+import { ChevronDown } from "lucide-react";
 
-import { Button, Modal, SelectField } from '@/design-system';
-import { useCampaignCategories } from '@/features/campaigns/hooks';
+import { Button, Modal, SelectField } from "@/design-system";
+import { useCampaignCategories } from "@/features/campaigns/hooks";
+import { tr } from "@/shared/i18n";
 
 interface IndustrySelectProps {
   /** The industry name, as stored on the brand. */
@@ -19,7 +20,12 @@ interface IndustrySelectProps {
  * opens a sheet of options. The taxonomy is shared with campaign categories so a
  * brand's industry and the campaigns it runs stay in the same vocabulary.
  */
-export function IndustrySelect({ value, onChange, label = 'Industry', error }: IndustrySelectProps) {
+export function IndustrySelect({
+  value,
+  onChange,
+  label = "Industry",
+  error,
+}: IndustrySelectProps) {
   const { data, isLoading } = useCampaignCategories();
   const [open, setOpen] = useState(false);
 
@@ -28,17 +34,22 @@ export function IndustrySelect({ value, onChange, label = 'Industry', error }: I
       <SelectField
         label={label}
         value={value}
-        placeholder="Select industry"
+        placeholder={tr("Select industry")}
         onPress={() => setOpen(true)}
         accessibilityLabel="Select industry"
         error={error}
-        trailing={<ChevronDown className="size-4 shrink-0 text-text-muted" aria-hidden />}
+        trailing={
+          <ChevronDown
+            className="size-4 shrink-0 text-text-muted"
+            aria-hidden
+          />
+        }
       />
-      <Modal open={open} onClose={() => setOpen(false)} title="Industry">
+      <Modal open={open} onClose={() => setOpen(false)} title={tr("Industry")}>
         {data?.map((category) => (
           <Button
             key={category.id}
-            variant={category.name === value ? 'primary' : 'secondary'}
+            variant={category.name === value ? "primary" : "secondary"}
             onClick={() => {
               onChange(category.name);
               setOpen(false);
@@ -48,7 +59,9 @@ export function IndustrySelect({ value, onChange, label = 'Industry', error }: I
           </Button>
         ))}
         {!isLoading && data?.length === 0 ? (
-          <p className="text-sm text-text-muted">No industries are available yet.</p>
+          <p className="text-sm text-text-muted">
+            {tr("No industries are available yet.")}
+          </p>
         ) : null}
       </Modal>
     </>

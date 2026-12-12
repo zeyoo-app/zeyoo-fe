@@ -1,38 +1,59 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 
-import { AsyncContent, Badge, Button, Card, EmptyState, Modal, PageHeader, Textarea } from '@/design-system';
-import type { Dispute } from '@/shared/api';
-import { useDisputes, useOpenDispute } from '@/shared/disputes/hooks';
-import { disputeStatusPresentation, disputeSubjectLabel } from '@/shared/disputes/presentation';
+import {
+  AsyncContent,
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  Modal,
+  PageHeader,
+  Textarea,
+} from "@/design-system";
+import type { Dispute } from "@/shared/api";
+import { useDisputes, useOpenDispute } from "@/shared/disputes/hooks";
+import {
+  disputeStatusPresentation,
+  disputeSubjectLabel,
+} from "@/shared/disputes/presentation";
+import { tr } from "@/shared/i18n";
 
 export function DisputesScreen() {
   const query = useDisputes();
   const router = useRouter();
   const openDispute = useOpenDispute();
   const [logging, setLogging] = useState(false);
-  const [reason, setReason] = useState('');
+  const [reason, setReason] = useState("");
 
   return (
     <>
       <PageHeader
-        title="Disputes"
-        subtitle="Appeals and problems you have raised, and where each one stands."
+        title={tr("Disputes")}
+        subtitle={tr(
+          "Appeals and problems you have raised, and where each one stands.",
+        )}
       />
       <div className="mb-4">
         <Button fullWidth={false} onClick={() => setLogging(true)}>
-          Open a dispute
+          {tr("Open a dispute")}
         </Button>
       </div>
-      <AsyncContent isLoading={query.isLoading} isError={query.isError} data={query.data}>
+      <AsyncContent
+        isLoading={query.isLoading}
+        isError={query.isError}
+        data={query.data}
+      >
         {(disputes) =>
           disputes.length === 0 ? (
             <EmptyState
-              title="No disputes"
-              description="If a submission is rejected unfairly or something goes wrong, you can open a dispute and it will appear here."
+              title={tr("No disputes")}
+              description={tr(
+                "If a submission is rejected unfairly or something goes wrong, you can open a dispute and it will appear here.",
+              )}
             />
           ) : (
             <div className="flex flex-col gap-3">
@@ -44,15 +65,26 @@ export function DisputesScreen() {
         }
       </AsyncContent>
 
-      <Modal open={logging} onClose={() => setLogging(false)} title="Open a dispute">
+      <Modal
+        open={logging}
+        onClose={() => setLogging(false)}
+        title={tr("Open a dispute")}
+      >
         <p className="text-sm text-text-muted">
-          Describe the problem and support will reply in the dispute thread. To appeal a rejected
-          submission, use Appeal on that submission so it is linked to it.
+          {tr(
+            "Describe the problem and support will reply in the dispute thread. To appeal a rejected submission, use Appeal on that submission so it is linked to it.",
+          )}
         </p>
-        <Textarea placeholder="What happened?" value={reason} onChange={(event) => setReason(event.target.value)} />
+        <Textarea
+          placeholder={tr("What happened?")}
+          value={reason}
+          onChange={(event) => setReason(event.target.value)}
+        />
         {openDispute.error ? (
           <p className="text-xs text-danger">
-            {openDispute.error instanceof Error ? openDispute.error.message : 'Could not open the dispute.'}
+            {openDispute.error instanceof Error
+              ? openDispute.error.message
+              : tr("Could not open the dispute.")}
           </p>
         ) : null}
         <Button
@@ -60,18 +92,18 @@ export function DisputesScreen() {
           loading={openDispute.isPending}
           onClick={() =>
             openDispute.mutate(
-              { subjectType: 'other', reason: reason.trim() },
+              { subjectType: "other", reason: reason.trim() },
               {
                 onSuccess: (dispute) => {
                   setLogging(false);
-                  setReason('');
+                  setReason("");
                   router.push(`/disputes/${dispute.id}`);
                 },
               },
             )
           }
         >
-          Send to support
+          {tr("Send to support")}
         </Button>
       </Modal>
     </>
@@ -94,9 +126,15 @@ function DisputeCard({ dispute }: { dispute: Dispute }) {
           </div>
           <Badge tone={status.tone}>{status.label}</Badge>
         </div>
-        <p className="line-clamp-2 text-sm text-text-muted">{last?.message ?? dispute.reason}</p>
+        <p className="line-clamp-2 text-sm text-text-muted">
+          {last?.message ?? dispute.reason}
+        </p>
         <p className="text-xs text-text-tertiary">
-          Opened {new Date(dispute.createdAt).toLocaleDateString()}
+          {tr("Opened {toLocaleDateString}", {
+            toLocaleDateString: new Date(
+              dispute.createdAt,
+            ).toLocaleDateString(),
+          })}
         </p>
       </Card>
     </Link>
