@@ -83,7 +83,14 @@ export function useAiStream<TInput, T>(
     setState(initialState<T>());
   }, []);
 
-  return { ...state, start, cancel, retry, reset };
+  /** Shows a result produced earlier (e.g. saved before navigating away) without calling the model again. */
+  const restore = useCallback((result: T, input: TInput) => {
+    controller.current?.abort();
+    lastInput.current = input;
+    setState({ ...initialState<T>(), status: 'done', result });
+  }, []);
+
+  return { ...state, start, cancel, retry, reset, restore };
 }
 
 function reduce<T>(state: AiStreamState<T>, event: AiStreamEvent<T>): AiStreamState<T> {

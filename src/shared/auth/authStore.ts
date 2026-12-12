@@ -4,6 +4,7 @@ import { create } from 'zustand';
 
 import type { Session } from '../api/types';
 import { clearBackendSession } from '../api/backendApi';
+import { clearSavedIdeas } from '../ai/savedContentIdeas';
 let clearQueries: (() => void) | null = null;
 
 export function registerAuthQueryCleanup(cleanup: () => void): () => void {
@@ -68,6 +69,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     clearQueries?.();
     await clearBackendSession().catch(() => undefined);
     writeStoredSession(null);
+    clearSavedIdeas();
     set({ status: 'unauthenticated', session: null });
   },
 }));

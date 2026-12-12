@@ -1,11 +1,13 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, Copy, RotateCcw, Sparkles } from 'lucide-react';
 
 import { Button, Card, Field, Skeleton } from '@/design-system';
 import { AiDisclosure, AiErrorNotice, AiProgress } from '@/shared/ai/AiStatus';
+import { loadSavedIdeas, saveIdeas } from '@/shared/ai/savedContentIdeas';
 import { useAiStream } from '@/shared/ai/useAiStream';
+import { useAuthStore } from '@/shared/auth/authStore';
 import { useApi } from '@/shared/api';
 import type { AiContentIdea, AiIdeasRequest, AiIdeasResult, AiPartial } from '@/shared/api';
 import { useI18n } from '@/shared/i18n';
@@ -16,13 +18,40 @@ const IDEA_COUNT = 3;
 export function ContentIdeasCard({ campaignId }: { campaignId: string }) {
   const api = useApi();
   const { locale } = useI18n();
+  const userId = useAuthStore((state) => state.session?.userId);
   const [focus, setFocus] = useState('');
   const run = useCallback(
     (input: AiIdeasRequest, options: Parameters<typeof api.streamContentIdeas>[1]) => api.streamContentIdeas(input, options),
     [api],
   );
   const stream = useAiStream<AiIdeasRequest, AiIdeasResult>(run);
-  const generate = () => void stream.start({ campaignId, focus: focus.trim(), language: locale });
+  const { restore } = stream;
+  const lastInput = useRef<AiIdeasRequest | null>(null);
+  const savedResult = useRef<AiIdeasResult | null>(null);
+  const generate = () => {
+    const input = { campaignId, focus: focus.trim(), language: locale };
+    lastInput.current = input;
+    void stream.start(input);
+  };
+
+  // Bring back ideas generated on an earlier visit instead of spending credits again.
+  useEffect(() => {
+    if (!userId) return;
+    const saved = loadSavedIdeas(userId, campaignId);
+    if (!saved) return;
+    lastInput.current = saved.input;
+    savedResult.current = saved.result;
+    restore(saved.result, saved.input);
+  }, [userId, campaignId, restore]);
+
+  // Keep each finished set so leaving the page doesn't lose it.
+  useEffect(() => {
+    const result = stream.result;
+    if (!userId || stream.status !== 'done' || !result) return;
+    if (!lastInput.current || result === savedResult.current) return;
+    savedResult.current = result;
+    saveIdeas(userId, campaignId, lastInput.current, result);
+  }, [userId, campaignId, stream.status, stream.result]);
 
   const ideas: AiPartial<AiContentIdea>[] = (stream.result?.ideas ?? stream.partial?.ideas ?? []).filter(
     (idea): idea is AiPartial<AiContentIdea> => Boolean(idea),
