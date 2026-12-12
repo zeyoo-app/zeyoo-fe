@@ -204,3 +204,12 @@ export function useCampaignReport(campaignId: string) {
     queryFn: () => api.getCampaignReport(campaignId),
   });
 }
+
+/** Approved posts on a campaign that any creator who can see it may browse. */
+export function useCommunitySubmissions(campaignId: string) {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.communitySubmissions(campaignId),
+    queryFn: () => api.getCommunitySubmissions(campaignId),
+  });
+}

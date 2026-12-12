@@ -1135,3 +1135,13 @@ export interface UploadedVideo {
   contentType: string;
   size: number;
 }
+
+/** An approved post on a campaign, as other creators see it: no review notes or earnings. */
+export interface CommunitySubmission {
+  id: string;
+  creatorName: string;
+  creatorHandle: string;
+  avatarUrl?: string;
+  posts: { platform: PostPlatform; url: string }[];
+  views: number;
+}

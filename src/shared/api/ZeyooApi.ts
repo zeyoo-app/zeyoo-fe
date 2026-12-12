@@ -1,5 +1,6 @@
 import type { Money } from '../money/money';
 import type {
+  CommunitySubmission,
   StaffRole,
   ApprovalOutcome,
   PayoutPreview,
@@ -138,6 +139,8 @@ export interface ZeyooApi {
 
   // Submissions
   getCampaignSubmissions(campaignId: string): Promise<Submission[]>;
+  /** Approved posts on a campaign, safe to show any creator who may see it. */
+  getCommunitySubmissions(campaignId: string): Promise<CommunitySubmission[]>;
   reviewSubmission(input: ReviewSubmissionInput): Promise<Submission>;
   /** Current views on every channel and what approving would pay now. */
   getPayoutPreview(submissionId: string): Promise<PayoutPreview>;

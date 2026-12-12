@@ -377,6 +377,17 @@ export function createBackendApi(baseUrl: string, channel: SessionChannel = APP_
       return submissions.map((submission) => withEarnings(mapSubmission(submission), submission.creatorUserId, earnings));
     },
     async deleteAccount() { await request<void>('DELETE', '/me/account', { confirmation: 'DELETE' }); },
+    async getCommunitySubmissions(campaignId) {
+      const data = await request<BackendCommunitySubmission[]>('GET', `/campaigns/${campaignId}/community-submissions`);
+      return data.map((item) => ({
+        id: item.id,
+        creatorName: item.creator?.displayName ?? 'Creator',
+        creatorHandle: item.creator?.username ? `@${item.creator.username}` : (item.creator?.displayName ?? 'Creator'),
+        avatarUrl: item.creator?.avatarUrl ?? undefined,
+        posts: item.posts.map((post) => ({ platform: postPlatform(post.platform), url: post.url })),
+        views: item.views,
+      }));
+    },
     async getSubmissionHistory(submissionId) {
       return mapSubmissionHistory(await request<BackendSubmission>('GET', `/submissions/${submissionId}`));
     },
@@ -1069,3 +1080,10 @@ function describeCampaign(input: { brief: string; title: string }) { return inpu
 function serializeGuidelines(requirements: CampaignRequirements) { return requirements.contentRules.join('\n'); }
 function parseGuidelines(value?: string | null) { return value?.split('\n').map((item) => item.trim()).filter(Boolean) ?? []; }
 function notificationType(value: string): 'campaign' | 'submission' | 'payout' | 'system' { return value.includes('SUBMISSION') ? 'submission' : /PAYOUT|EARNING|WITHDRAWAL|REFUND/.test(value) ? 'payout' : /CAMPAIGN|INVITE|APPLICATION|FRAUD/.test(value) ? 'campaign' : 'system'; }
+
+interface BackendCommunitySubmission {
+  id: string;
+  creator: { displayName: string; username: string | null; avatarUrl: string | null } | null;
+  posts: { platform: string; url: string }[];
+  views: number;
+}

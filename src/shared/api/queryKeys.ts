@@ -8,6 +8,7 @@ export const queryKeys = {
   campaignFraudCases: (campaignId: string) => ['campaigns', campaignId, 'fraud-cases'] as const,
   campaignReport: (campaignId: string) => ['campaigns', campaignId, 'report'] as const,
   campaignSubmissions: (campaignId: string) => ['campaigns', campaignId, 'submissions'] as const,
+  communitySubmissions: (campaignId: string) => ['campaigns', campaignId, 'community-submissions'] as const,
   /** Prefix for everything about one submission, so one invalidation refreshes it all. */
   submission: (submissionId: string) => ['submissions', submissionId] as const,
   submissionHistory: (submissionId: string) => ['submissions', submissionId, 'history'] as const,
