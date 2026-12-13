@@ -16,6 +16,7 @@ export const queryKeys = {
   payoutPreview: (submissionId: string) => ['submissions', submissionId, 'payout-preview'] as const,
   discoverCampaigns: ['discover', 'campaigns'] as const,
   mySubmissions: ['creator', 'submissions'] as const,
+  myCountedViews: (campaignId: string) => ['creator', 'counted-views', campaignId] as const,
   myApplications: ['creator', 'applications'] as const,
   myInvitations: ['creator', 'invitations'] as const,
   campaignApplications: (campaignId: string) => ['campaigns', campaignId, 'applications'] as const,

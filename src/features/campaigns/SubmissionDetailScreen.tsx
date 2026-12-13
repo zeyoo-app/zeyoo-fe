@@ -52,6 +52,7 @@ import {
   type ViewEntry,
 } from "../submissions/hooks";
 import { tr } from "@/shared/i18n";
+import { riskWarning } from "@/shared/views/countedViews";
 
 export const SUBMISSION_STATUS = {
   pending: { tone: "warning", label: "Pending" },
@@ -478,8 +479,8 @@ function SubmissionDetail({
             <Card className="flex flex-col gap-3">
               <div className="grid grid-cols-2 gap-4">
                 <Total
-                  label={tr("Total views")}
-                  value={formatCount(submission.views)}
+                  label={tr("Counted views")}
+                  value={formatCount(submission.countedViews ?? submission.views)}
                 />
                 {perk ? (
                   <Total label={tr("Perk")} value={tr("Perk sent")} />
@@ -513,15 +514,21 @@ function SubmissionDetail({
                   </Button>
                 </div>
               ) : null}
-              {submission.risk === "high" || submission.risk === "medium" ? (
+              {!perk &&
+              (submission.countedViews ?? submission.views) !== submission.views ? (
+                <p className="text-xs text-text-muted">
+                  {tr(
+                    "{counted} of {raw} views count toward pay. Paid views and repeat views from the same accounts are left out.",
+                    {
+                      counted: formatCount(submission.countedViews ?? submission.views),
+                      raw: formatCount(submission.views),
+                    },
+                  )}
+                </p>
+              ) : null}
+              {riskWarning(submission.risk, submission.riskScore, submission.riskSignals) ? (
                 <p className="text-xs text-warning">
-                  {submission.risk === "high"
-                    ? tr(
-                        "Engagement looks unusual: more likes, comments and shares than views.",
-                      )
-                    : tr(
-                        "Engagement looks unusual: interactions but no recorded views.",
-                      )}
+                  {riskWarning(submission.risk, submission.riskScore, submission.riskSignals)}
                 </p>
               ) : null}
               {notice ? (
@@ -902,17 +909,28 @@ function PayoutCard({
     <Card className="flex flex-col gap-3">
       <div className="grid grid-cols-2 gap-4">
         <Total
-          label={tr("Total views")}
-          value={formatCount(preview.totalViews)}
+          label={tr("Counted views")}
+          value={formatCount(preview.totalCountedViews)}
         />
         <Total label={tr("Pay now")} value={formatMoney(quote.payNow)} />
       </div>
+      {preview.totalCountedViews !== preview.totalViews ? (
+        <p className="text-xs text-text-muted">
+          {tr(
+            "{counted} of {raw} views count toward pay. Paid views and repeat views from the same accounts are left out.",
+            {
+              counted: formatCount(preview.totalCountedViews),
+              raw: formatCount(preview.totalViews),
+            },
+          )}
+        </p>
+      ) : null}
       <p className="text-xs text-text-muted">
         {quote.rewardType === "fixed"
           ? tr("Fixed reward of {reward}", {
               reward: formatMoney(quote.reward),
             })
-          : tr("{reward} per 1,000 views", {
+          : tr("{reward} per 1,000 counted views", {
               reward: formatMoney(quote.reward),
             })}
         {quote.cap
@@ -953,6 +971,7 @@ function previewReadings(preview: PayoutPreview | undefined): PostViews[] {
     platform: post.platform,
     url: post.url,
     views: post.views ?? 0,
+    countedViews: post.countedViews ?? post.views ?? 0,
     likes: 0,
     comments: 0,
     shares: 0,

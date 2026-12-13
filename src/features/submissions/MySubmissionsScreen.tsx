@@ -20,10 +20,12 @@ import { formatCount, formatMoney } from "@/shared/money/money";
 
 import { useOpenDispute } from "@/shared/disputes/hooks";
 import { useMyFraudCases } from "@/shared/fraud/hooks";
-import { useMyApplications, useMySubmissions } from "./hooks";
+import { useMyApplications, useMyCountedViews, useMySubmissions } from "./hooks";
 import { tr } from "@/shared/i18n";
+import { exclusionLabel } from "@/shared/views/countedViews";
 import { useMyParticipations } from "../perks/hooks";
-import { formatDay } from "../perks/ui";
+import { formatClock, formatDay } from "../perks/ui";
+import { platformLabel } from "@/shared/format/platform";
 
 const STATUS = {
   pending: { tone: "neutral", label: "Pending" },
@@ -123,7 +125,11 @@ function SubmissionRow({
 
       <div className="mt-3 flex items-center gap-4 text-sm">
         <span className="font-numeric text-text">
-          {formatCount(submission.views)} views
+          {participation
+            ? tr("{views} views", { views: formatCount(submission.views) })
+            : tr("{counted} counted views", {
+                counted: formatCount(submission.countedViews ?? submission.views),
+              })}
         </span>
         {participation?.campaign.perk ? (
           <span className="flex min-w-0 items-center gap-1 text-green-text">
@@ -136,6 +142,8 @@ function SubmissionRow({
           </span>
         )}
       </div>
+
+      {participation ? null : <CountedViewsDetails submission={submission} />}
 
       {participation?.voucher ? (
         <Link
@@ -163,10 +171,14 @@ function SubmissionRow({
         <div className="mt-2 flex flex-col gap-2">
           <p className="text-xs text-warning">
             {tr(
-              "Earnings paused. The brand has this campaign under review, so new views are not being added to your earnings. What you already earned is safe.",
+              openReview?.automatic
+                ? "Earnings paused. Your views show signs of bots or bought views, so Zeyoo is reviewing this campaign and new views are not being added to your earnings. What you already earned is safe."
+                : "Earnings paused. The brand has this campaign under review, so new views are not being added to your earnings. What you already earned is safe.",
             )}
             {openReview?.note
-              ? tr(" Brand's note: {note}", { note: openReview.note })
+              ? openReview.automatic
+                ? tr(" Zeyoo's note: {note}", { note: openReview.note })
+                : tr(" Brand's note: {note}", { note: openReview.note })
               : ""}
           </p>
           {openReview ? (
@@ -353,5 +365,88 @@ function JoinedCampaignRow({ participation }: { participation: PerkParticipation
           : tr("{count} days left — Submit your post", { count: days })}
       </p>
     </Link>
+  );
+}
+
+/**
+ * Counted views against raw views, why any were left out, and whether the earnings are
+ * final yet. The per-post breakdown loads when the creator opens it.
+ */
+function CountedViewsDetails({ submission }: { submission: CreatorSubmission }) {
+  const [open, setOpen] = useState(false);
+  const posts = useMyCountedViews(submission.campaignId, open);
+  const counted = submission.countedViews ?? submission.views;
+  if (submission.views === 0) return null;
+
+  return (
+    <div className="mt-2 flex flex-col gap-1 text-xs text-text-muted">
+      {counted !== submission.views ? (
+        <p>
+          {tr("{counted} of {raw} views count toward your earnings.", {
+            counted: formatCount(counted),
+            raw: formatCount(submission.views),
+          })}
+        </p>
+      ) : null}
+      <p>
+        {submission.earningsFinal
+          ? tr("Earnings are final.")
+          : submission.earningsFinalAt
+            ? tr("Earnings can still change until {date}, when views stop being counted.", {
+                date: formatDay(submission.earningsFinalAt, false),
+              })
+            : tr("Earnings can still change until views stop being counted, 30 days after posting.")}
+      </p>
+      <button
+        type="button"
+        className="self-start font-medium text-primary hover:underline"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+      >
+        {open ? tr("Hide how views were counted") : tr("How views were counted")}
+      </button>
+      {open ? (
+        posts.isLoading ? (
+          <p>{tr("Loading…")}</p>
+        ) : posts.isError ? (
+          <p>{tr("Couldn't load the breakdown. Try again later.")}</p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {(posts.data ?? []).map((post) => (
+              <li key={post.platform} className="rounded-xl bg-surface-raised p-2">
+                <p className="font-medium text-text">
+                  {platformLabel(post.platform)}:{" "}
+                  {tr("{counted} counted of {raw} views", {
+                    counted: formatCount(post.countedViews),
+                    raw: formatCount(post.views),
+                  })}
+                </p>
+                {post.exclusions.length === 0 ? (
+                  <p>{tr("Every view counted.")}</p>
+                ) : (
+                  post.exclusions.map((item) => (
+                    <p key={item.reason}>
+                      {tr("{label}: {views} left out", {
+                        label: exclusionLabel(item.reason),
+                        views: formatCount(item.views),
+                      })}
+                    </p>
+                  ))
+                )}
+                <p>
+                  {post.frozenAt
+                    ? tr("Final since {date}", { date: formatDay(post.frozenAt, false) })
+                    : post.nextReadAt
+                      ? tr("Next read {date}", {
+                          date: `${formatDay(post.nextReadAt, false)} ${formatClock(post.nextReadAt)}`,
+                        })
+                      : null}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )
+      ) : null}
+    </div>
   );
 }

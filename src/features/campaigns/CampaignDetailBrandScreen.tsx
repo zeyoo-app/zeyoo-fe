@@ -519,7 +519,9 @@ function EarningsReviews({
             </p>
             {item.note ? (
               <p className="text-xs text-text-muted">
-                {tr("Your note: {note}", { note: item.note })}
+                {item.automatic
+                  ? tr("Zeyoo's note: {note}", { note: item.note })
+                  : tr("Your note: {note}", { note: item.note })}
               </p>
             ) : null}
             {item.status === "open" ? (
@@ -571,10 +573,12 @@ function SubmissionRow({
       : platforms;
   const attention =
     submission.status === "approved" && submission.earningsPaused
-      ? "Earnings paused"
+      ? tr("Earnings paused")
       : submission.status === "approved" &&
           (submission.risk === "high" || submission.risk === "medium")
-        ? "Unusual engagement"
+        ? submission.riskScore !== undefined
+          ? tr("Unusual views · risk {score}/100", { score: submission.riskScore })
+          : tr("Unusual engagement")
         : null;
 
   return (
@@ -592,9 +596,9 @@ function SubmissionRow({
           </p>
           <p className="mt-1 text-xs text-text-tertiary">
             <span className="font-numeric text-sm text-text">
-              {formatCount(submission.views)}
+              {formatCount(submission.countedViews ?? submission.views)}
             </span>{" "}
-            {tr("views ·")}{" "}
+            {tr("counted views ·")}{" "}
             <span className="font-numeric text-sm text-text">
               {formatMoney(submission.earning)}
             </span>

@@ -13,6 +13,7 @@ import type {
   FeeOverride,
   BudgetTransfer,
   CampaignRiskAlert,
+  PostCountedViews,
   Currencies,
   StaffRole,
   ApprovalOutcome,
@@ -201,6 +202,8 @@ export interface ZeyooApi {
   /** Reads every post's views from its platform. */
   syncSubmissionViews(submissionId: string): Promise<ViewTrackingOutcome>;
   getMySubmissions(): Promise<CreatorSubmission[]>;
+  /** The creator's own posts on a campaign: raw vs counted views and why any were left out. */
+  getMyCountedViews(campaignId: string): Promise<PostCountedViews[]>;
   submitParticipation(input: SubmitParticipationInput): Promise<CreatorSubmission>;
   /** Sends a revised post after the brand asked for changes. */
   resubmitSubmission(input: ResubmitInput): Promise<CreatorSubmission>;

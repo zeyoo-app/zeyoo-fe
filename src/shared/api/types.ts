@@ -223,6 +223,12 @@ export interface Submission {
   earningsPaused?: boolean;
   /** Engagement risk worked out from the latest readings. */
   risk?: RiskLevel;
+  /** Views that count toward pay, after paid views and repeat viewers are taken out. */
+  countedViews?: number;
+  /** 0 to 100 from the view-risk rules: 40+ warns the brand, 70+ pauses earnings. */
+  riskScore?: number;
+  /** The rules behind the score, e.g. SPIKE, HOLLOW_ENGAGEMENT. */
+  riskSignals?: ViewRiskSignal[];
   /** The uploaded video, or the first post's link. */
   postUrl: string;
   kind: SubmissionKind;
@@ -250,6 +256,37 @@ export interface CreatorSubmission extends Submission {
   /** How much of the per-creator cap this submission has reached. */
   cap: Money;
   capReached: boolean;
+  /** Every post's counted views are frozen, so the earnings won't change. */
+  earningsFinal: boolean;
+  /** When the earnings become (or became) final; missing until a post is tracked. */
+  earningsFinalAt?: string;
+}
+
+/** Why some of a post's views don't count toward pay. */
+export type ViewExclusionReason = 'paid_views' | 'repeat_viewers';
+
+/** A rule in the view-risk score. */
+export type ViewRiskSignal =
+  | 'INTERACTIONS_EXCEED_VIEWS'
+  | 'INTERACTIONS_WITHOUT_VIEWS'
+  | 'SPIKE'
+  | 'HOLLOW_ENGAGEMENT'
+  | 'WRONG_AUDIENCE'
+  | 'NO_WATCHING';
+
+/** One of the creator's own posts: raw vs counted views and why any were left out. */
+export interface PostCountedViews {
+  platform: PostPlatform;
+  views: number;
+  countedViews: number;
+  exclusions: { reason: ViewExclusionReason; views: number }[];
+  capturedAt: string;
+  /** When counted views stop changing on their own. */
+  freezesAt?: string;
+  /** Set once counted views froze (30 days after posting, or the campaign closed). */
+  frozenAt?: string;
+  /** When Zeyoo reads the post next; missing once frozen. */
+  nextReadAt?: string;
 }
 
 /** One published post in a submission. */
@@ -291,6 +328,8 @@ export interface PostViews {
   likes: number;
   comments: number;
   shares: number;
+  /** Views that count toward pay. */
+  countedViews: number;
   source?: 'manual' | 'platform';
   /** When the latest reading was taken; missing until one is recorded. */
   capturedAt?: string;
@@ -302,6 +341,8 @@ export interface PreviewPost {
   url?: string;
   /** Null when the platform couldn't be read and nothing was recorded before. */
   views: number | null;
+  /** Views that count toward pay; null when there are no views to show. */
+  countedViews: number | null;
   /** 'live' was read just now; otherwise how the last recorded count got in. */
   source: 'live' | 'platform' | 'manual' | null;
   capturedAt?: string;
@@ -328,6 +369,8 @@ export interface PayoutQuote {
 export interface PayoutPreview {
   posts: PreviewPost[];
   totalViews: number;
+  /** What the quote pays on. */
+  totalCountedViews: number;
   quote: PayoutQuote;
 }
 
@@ -731,6 +774,8 @@ export interface FraudCase {
   level: RiskLevel;
   status: FraudCaseStatus;
   note?: string;
+  /** Zeyoo opened it on its own from a high view-risk score, not a brand member. */
+  automatic?: boolean;
   createdAt: string;
 }
 
@@ -1203,6 +1248,9 @@ export interface CampaignRiskAlert {
   creatorUserId: string;
   creatorName: string;
   level: RiskLevel;
+  /** 0 to 100 from the view-risk rules. */
+  score?: number;
+  signals?: ViewRiskSignal[];
   raisedAt: string;
 }
 
