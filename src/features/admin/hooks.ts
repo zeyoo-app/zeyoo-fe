@@ -255,3 +255,39 @@ export function useClearFeeOverride() {
     onSuccess: refresh,
   });
 }
+
+export function useAdminCreatorKyc(userId: string) {
+  const api = useApi();
+  return useQuery({
+    queryKey: [...ROOT, 'user', userId, 'kyc'],
+    queryFn: () => api.getAdminCreatorKyc(userId),
+  });
+}
+
+export function useRecordKycDocumentCheck() {
+  const api = useApi();
+  const refresh = useRefreshAdmin();
+  return useMutation({
+    mutationFn: (input: Parameters<typeof api.recordAdminKycDocumentCheck>[0]) =>
+      api.recordAdminKycDocumentCheck(input),
+    onSuccess: refresh,
+  });
+}
+
+export function useClearKycDocumentCheck() {
+  const api = useApi();
+  const refresh = useRefreshAdmin();
+  return useMutation({
+    mutationFn: (userId: string) => api.clearAdminKycDocumentCheck(userId),
+    onSuccess: refresh,
+  });
+}
+
+export function useSetKycLimits() {
+  const api = useApi();
+  const refresh = useRefreshAdmin();
+  return useMutation({
+    mutationFn: (input: Parameters<typeof api.setAdminKycLimits>[0]) => api.setAdminKycLimits(input),
+    onSuccess: refresh,
+  });
+}

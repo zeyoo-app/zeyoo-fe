@@ -105,6 +105,10 @@ import type {
   UpdateProfileInput,
   WalletSummary,
   WithdrawInput,
+  KycStatus,
+  AdminKycStatus,
+  IdDocumentType,
+  WithdrawalQuote,
 } from './types';
 
 /**
@@ -233,6 +237,10 @@ export interface ZeyooApi {
   getLedger(): Promise<LedgerEntry[]>;
   connectPayout(): Promise<RedirectUrl>;
   requestWithdrawal(input: WithdrawInput): Promise<WalletSummary>;
+  /** The creator's withdrawal tier (KYC), next-tier steps and remaining limits. */
+  getKycStatus(): Promise<KycStatus>;
+  /** Checks a withdrawal against the limits and prices it (instant fee) without creating it. */
+  quoteWithdrawal(input: WithdrawInput): Promise<WithdrawalQuote>;
 
   // Brand billing
   getBrandBilling(): Promise<BrandBilling>;
@@ -294,6 +302,20 @@ export interface ZeyooApi {
   getAdminUsers(query: AdminUserQuery & { page?: number }): Promise<AdminPage<AdminUser>>;
   getAdminUserDetail(userId: string): Promise<AdminUserDetail>;
   getAdminVerifications(page?: number): Promise<AdminPage<AdminVerification>>;
+  getAdminCreatorKyc(userId: string): Promise<AdminKycStatus>;
+  recordAdminKycDocumentCheck(input: {
+    userId: string;
+    documentType: IdDocumentType;
+    mawthooqLicenceNumber: string | null;
+  }): Promise<void>;
+  clearAdminKycDocumentCheck(userId: string): Promise<void>;
+  /** Whole SAR; null restores the tier default. Recorded in the audit log. */
+  setAdminKycLimits(input: {
+    userId: string;
+    monthlyLimitSar: number | null;
+    instantDailyLimitSar: number | null;
+    note: string;
+  }): Promise<void>;
   reviewAdminVerification(input: { userId: string; approve: boolean; note?: string }): Promise<void>;
   getAdminStaff(): Promise<AdminStaff[]>;
   addAdminStaff(input: { email: string; role: StaffRole }): Promise<void>;
