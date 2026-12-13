@@ -25,6 +25,7 @@ import {
   X,
   Sparkles,
   Percent,
+  KeyRound,
 } from "lucide-react";
 
 import { EmptyState, Logo, cn } from "@/design-system";
@@ -84,6 +85,12 @@ const ADMIN_NAV: AdminNavSection[] = [
         label: "Earnings reviews",
         icon: ShieldAlert,
         queue: "fraud",
+      },
+      {
+        href: "/admin/api-keys",
+        area: "trust",
+        label: "API keys",
+        icon: KeyRound,
       },
       {
         href: "/admin/verifications",

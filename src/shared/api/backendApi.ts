@@ -4,6 +4,18 @@ import type { ZeyooApi } from './ZeyooApi';
 import { readServerSentEvents } from '../ai/sse';
 import { ApiError } from './errors';
 import type {
+  AdminApiKey,
+  ApiAccessOverview,
+  ApiKeyItem,
+  ApiRequestLogEntry,
+  CreatedApiKey,
+  OpenApiPage,
+  OrganizationApiAccess,
+  WebhookDelivery,
+  WebhookEndpoint,
+  WebhookEndpointWithSecret,
+} from './openApiTypes';
+import type {
   AiIdeasResult,
   PlatformSettings,
   FeeOverride,
@@ -737,6 +749,57 @@ export function createBackendApi(baseUrl: string, channel: SessionChannel = APP_
     async getAdminCategories() { return request<AdminCategory[]>('GET', '/admin/categories'); },
     async getPlatformSettings() { return request<PlatformSettings>('GET', '/admin/settings/platform'); },
     async updatePlatformSettings(input) { return request<PlatformSettings>('PUT', '/admin/settings/platform', input); },
+    // Open API (Settings → API).
+    openApiDocsUrl() { return `${root.replace(/\/v1$/, '')}/public/v1/docs`; },
+    async getApiAccess() { return request<ApiAccessOverview>('GET', `/organizations/${await currentOrganizationId()}/api-access`); },
+    async getApiKeys() { return request<ApiKeyItem[]>('GET', `/organizations/${await currentOrganizationId()}/api-keys`); },
+    async createApiKey({ name, scopes }) {
+      return request<CreatedApiKey>('POST', `/organizations/${await currentOrganizationId()}/api-keys`, { name: name.trim(), scopes });
+    },
+    async revokeApiKey(apiKeyId) { await request('DELETE', `/organizations/${await currentOrganizationId()}/api-keys/${apiKeyId}`); },
+    async getWebhookEndpoints() { return request<WebhookEndpoint[]>('GET', `/organizations/${await currentOrganizationId()}/webhooks`); },
+    async createWebhookEndpoint({ url, description, events }) {
+      return request<WebhookEndpointWithSecret>('POST', `/organizations/${await currentOrganizationId()}/webhooks`, {
+        url: url.trim(), description: description?.trim() || undefined, events,
+      });
+    },
+    async updateWebhookEndpoint({ endpointId, ...change }) {
+      return request<WebhookEndpoint>('PATCH', `/organizations/${await currentOrganizationId()}/webhooks/${endpointId}`, change);
+    },
+    async deleteWebhookEndpoint(endpointId) { await request('DELETE', `/organizations/${await currentOrganizationId()}/webhooks/${endpointId}`); },
+    async rotateWebhookSecret(endpointId) {
+      return request<WebhookEndpointWithSecret>('POST', `/organizations/${await currentOrganizationId()}/webhooks/${endpointId}/rotate-secret`);
+    },
+    async sendWebhookTest(endpointId) { await request('POST', `/organizations/${await currentOrganizationId()}/webhooks/${endpointId}/test`); },
+    async getWebhookDeliveries({ endpointId, status, page }) {
+      const params = new URLSearchParams();
+      if (endpointId) params.set('endpointId', endpointId);
+      if (status) params.set('status', status);
+      if (page) params.set('page', String(page));
+      const query = params.toString();
+      return request<OpenApiPage<WebhookDelivery>>('GET', `/organizations/${await currentOrganizationId()}/webhooks/deliveries${query ? `?${query}` : ''}`);
+    },
+    async retryWebhookDelivery(deliveryId) {
+      await request('POST', `/organizations/${await currentOrganizationId()}/webhooks/deliveries/${deliveryId}/retry`);
+    },
+    async getAdminApiKeys({ status, search, page }) {
+      const params = new URLSearchParams();
+      if (status) params.set('status', status);
+      if (search?.trim()) params.set('search', search.trim());
+      if (page) params.set('page', String(page));
+      const query = params.toString();
+      return request<OpenApiPage<AdminApiKey>>('GET', `/admin/api-keys${query ? `?${query}` : ''}`);
+    },
+    async getAdminApiKeyRequests(apiKeyId, page = 1) {
+      return request<OpenApiPage<ApiRequestLogEntry>>('GET', `/admin/api-keys/${apiKeyId}/requests?page=${page}`);
+    },
+    async revokeAdminApiKey(apiKeyId) { await request('POST', `/admin/api-keys/${apiKeyId}/revoke`); },
+    async getOrganizationApiAccess(organizationId) {
+      return request<OrganizationApiAccess>('GET', `/admin/organizations/${organizationId}/api-access`);
+    },
+    async setOrganizationApiAccess({ organizationId, ...change }) {
+      return request<OrganizationApiAccess>('PUT', `/admin/organizations/${organizationId}/api-access`, change);
+    },
     async getFeeOverrides() { return request<FeeOverride[]>('GET', '/admin/settings/fee-overrides'); },
     async setFeeOverride({ organizationId, cashFeeBps, reason }) {
       await request('PUT', `/admin/settings/fee-overrides/${organizationId}`, { cashFeeBps, reason });
