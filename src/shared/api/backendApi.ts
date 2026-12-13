@@ -110,6 +110,8 @@ interface BackendSubmission {
   creator?: { displayName: string; username: string; avatarUrl: string | null } | null;
   accountVerified?: boolean;
   verifiedPlatforms?: string[];
+  /** Only on the creator's own list (/me/submissions). */
+  campaign?: { title: string; organization?: { name: string } | null } | null;
 }
 interface BackendRevision {
   id?: string; contentType: string; contentUrl: string; note?: string | null; createdAt?: string;
@@ -535,7 +537,15 @@ export function createBackendApi(baseUrl: string, channel: SessionChannel = APP_
         request<BackendSubmission[]>('GET', '/me/submissions'),
         request<BackendCreatorCampaignEarnings[]>('GET', '/me/campaign-earnings'),
       ]);
-      return submissions.map((submission) => withCreatorEarnings(mapSubmission(submission), earnings));
+      return submissions.map((submission) => {
+        const mine = withCreatorEarnings(mapSubmission(submission), earnings);
+        const campaign = submission.campaign;
+        return {
+          ...mine,
+          campaignTitle: campaign?.title ?? mine.campaignTitle,
+          brandName: campaign?.organization?.name ?? mine.brandName,
+        };
+      });
     },
     async submitParticipation({ campaignId, acceptedTerms, ...content }) { return { ...mapSubmission(await request<BackendSubmission>('POST', `/campaigns/${campaignId}/submissions`, { ...toContentBody(content), acceptedTerms })), campaignTitle: 'Campaign', brandName: 'Brand', cap: ZERO_USD, capReached: false }; },
     async resubmitSubmission({ submissionId, ...content }) { return { ...mapSubmission(await request<BackendSubmission>('POST', `/submissions/${submissionId}/revisions`, toContentBody(content))), campaignTitle: 'Campaign', brandName: 'Brand', cap: ZERO_USD, capReached: false }; },
