@@ -122,6 +122,8 @@ export interface Campaign {
   store?: StoreLocation;
   /** Distance from the creator to the store, in km, when Discover is sorted by nearest. */
   distanceKm?: number;
+  /** Only creators inside one of the campaign's places can join; others still see it. */
+  localOnly: boolean;
   title: string;
   brandName: string;
   /** The primary (first) platform. */
@@ -163,6 +165,8 @@ export type CampaignVisibility = 'public' | 'private';
 
 export interface CreateCampaignInput {
   title: string;
+  /** Only creators inside one of the campaign's places can join. */
+  localOnly?: boolean;
   platforms: SocialPlatform[];
   contentType: CampaignContentType;
   visibility: CampaignVisibility;
@@ -193,6 +197,8 @@ export interface UpdateCampaignInput {
   hashtags?: string[];
   mentions?: string[];
   endDate?: string;
+  /** Drafts only: Local only is a term once creators can join. */
+  localOnly?: boolean;
 }
 
 export interface FundCampaignInput {

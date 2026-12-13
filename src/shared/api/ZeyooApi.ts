@@ -1,7 +1,17 @@
 import type { Money } from '../money/money';
 import type {
+  CampaignPlace,
+  CampaignPlaces,
+  City,
+  LocalCheckResult,
+  MyLocation,
+  NearbyFeed,
+  NearbyRangeKm,
+} from './nearbyTypes';
+import type {
   CampaignParticipants,
   CreatePerkCampaignInput,
+  DiscoverKind,
   DiscoverOptions,
   PerkParticipation,
   PerksSummary,
@@ -162,6 +172,21 @@ export interface ZeyooApi {
    */
   createPerkCampaign(input: CreatePerkCampaignInput): Promise<Campaign>;
   subscribeAndPublish(campaignId: string): Promise<SubscribeAndPublishResult>;
+
+  // Nearby campaigns
+  /** Home cities a creator can pick (backend: GET /nearby/cities). */
+  getCities(): Promise<City[]>;
+  getMyLocation(): Promise<MyLocation>;
+  /** Saves a home city; the web never sends a device location. */
+  setHomeCity(cityId: string, settings?: { rangeKm?: NearbyRangeKm; alertsEnabled?: boolean }): Promise<MyLocation>;
+  updateLocationSettings(settings: { rangeKm?: NearbyRangeKm; alertsEnabled?: boolean }): Promise<MyLocation>;
+  /** "Forget my location" (backend: DELETE /me/location). */
+  forgetMyLocation(): Promise<void>;
+  getNearbyCampaigns(options: { rangeKm?: NearbyRangeKm; kind: DiscoverKind }): Promise<NearbyFeed>;
+  getCampaignPlaces(campaignId: string): Promise<CampaignPlaces>;
+  replaceCampaignPlaces(campaignId: string, places: CampaignPlace[]): Promise<CampaignPlaces>;
+  /** Local-only join check against the creator's home city. */
+  checkLocalAccess(campaignId: string): Promise<LocalCheckResult>;
 
   // Perks: creators
   /** Holds a spot for 7 days (or rejoins once after a lapsed hold). */

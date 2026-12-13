@@ -24,6 +24,8 @@ import {
   PerkRewardCard,
 } from "../perks/PerkCampaignParts";
 import { PerkPill } from "../perks/ui";
+import { CampaignPlacesCard } from "../nearby/CampaignPlacesCard";
+import { LocalOnlyBadge } from "../nearby/LocalOnlyBadge";
 import { tr } from "@/shared/i18n";
 
 export function CampaignDetailCreatorScreen({
@@ -73,6 +75,11 @@ function CampaignDetail({ campaign }: { campaign: Campaign }) {
             {campaign.title}
           </h1>
           <p className="mt-0.5 text-text-muted">{campaign.brandName}</p>
+          {campaign.localOnly ? (
+            <div className="mt-2">
+              <LocalOnlyBadge />
+            </div>
+          ) : null}
         </div>
         {campaign.perk ? (
           <PerkPill title={campaign.perk.title} className="max-w-[45%]" />
@@ -99,6 +106,7 @@ function CampaignDetail({ campaign }: { campaign: Campaign }) {
         </Card>
       )}
 
+      <CampaignPlacesCard campaign={campaign} />
       <CampaignBriefSection campaign={campaign} />
       <CampaignRequirementsSection campaign={campaign} />
       <CampaignAboutSection campaign={campaign} />
