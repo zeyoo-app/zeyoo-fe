@@ -3,6 +3,7 @@ import type { Money } from '../money/money';
 import type { ZeyooApi } from './ZeyooApi';
 import { readServerSentEvents } from '../ai/sse';
 import { ApiError } from './errors';
+import type { OrganizationSso, SsoDiscovery } from './ssoTypes';
 import type {
   AiIdeasResult,
   PlatformSettings,
@@ -356,6 +357,19 @@ export function createBackendApi(baseUrl: string, channel: SessionChannel = APP_
         idToken, userType: userTypeOf(role),
       }, false));
     },
+    async discoverSso(email) { return request<SsoDiscovery>('POST', '/auth/sso/discover', { email }, false); },
+    async startSso(input) { return request<{ authorizeUrl: string }>('POST', '/auth/sso/start', input, false); },
+    async exchangeSso({ code, codeVerifier }) {
+      return establishSession(await request<BackendTokens>('POST', '/auth/sso/exchange', { code, codeVerifier }, false));
+    },
+    async getOrganizationSso() { return request<OrganizationSso>('GET', `/organizations/${await currentOrganizationId()}/sso`); },
+    async addSsoDomain(domain) { return request<OrganizationSso>('POST', `/organizations/${await currentOrganizationId()}/sso/domains`, { domain }); },
+    async verifySsoDomain(domainId) { return request<OrganizationSso>('POST', `/organizations/${await currentOrganizationId()}/sso/domains/${domainId}/verify`); },
+    async removeSsoDomain(domainId) { return request<OrganizationSso>('DELETE', `/organizations/${await currentOrganizationId()}/sso/domains/${domainId}`); },
+    async saveSsoConnection(input) { return request<OrganizationSso>('PUT', `/organizations/${await currentOrganizationId()}/sso/connection`, input); },
+    async removeSsoConnection() { return request<OrganizationSso>('DELETE', `/organizations/${await currentOrganizationId()}/sso/connection`); },
+    async updateSsoPolicy(input) { return request<OrganizationSso>('PATCH', `/organizations/${await currentOrganizationId()}/sso`, input); },
+    async setAdminOrganizationSso({ organizationId, enabled }) { await request('PUT', `/admin/organizations/${organizationId}/sso`, { enabled }); },
     async setupBrand(input) {
       const organization = await request<BackendOrganization>('POST', '/organizations', { ...input, logoUrl: await hostedImageUrl(input.logoUrl) });
       organizationId = organization.id;

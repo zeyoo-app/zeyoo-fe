@@ -912,6 +912,8 @@ export interface AdminOrganization {
   memberCount: number;
   campaignCount: number;
   funded: MoneyTotal[];
+  /** Enterprise SSO switched on by staff (off by default). */
+  ssoEnabled?: boolean;
 }
 
 export type AdminCampaignStatus = 'DRAFT' | 'PUBLISHED' | 'CLOSED';
