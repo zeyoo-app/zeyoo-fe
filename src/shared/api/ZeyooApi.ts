@@ -1,3 +1,13 @@
+import type {
+  AdminOutreachFilter,
+  AdminOutreachMessage,
+  InviteOutcome,
+  MutedBrand,
+  OfferResponseInput,
+  OutreachQuota,
+  OutreachSettings,
+  OutreachThread,
+} from './outreach';
 import type { Money } from '../money/money';
 import type {
   CampaignParticipants,
@@ -263,7 +273,7 @@ export interface ZeyooApi {
   // Brand discovery & invitations
   getCreatorDirectory(filter?: CreatorDirectoryFilter): Promise<CreatorDirectoryEntry[]>;
   getCreatorPublicProfile(creatorId: string): Promise<CreatorPublicProfile>;
-  inviteCreator(input: InviteCreatorInput): Promise<void>;
+  inviteCreator(input: InviteCreatorInput): Promise<InviteOutcome>;
   getCampaignInvitations(campaignId: string): Promise<CampaignInvitation[]>;
   revokeInvitation(input: RevokeInvitationInput): Promise<void>;
 
@@ -336,4 +346,21 @@ export interface ZeyooApi {
   updateAiSettings(input: { provider: AiProviderId; model: string }): Promise<AiSettings>;
   resetAiSettings(): Promise<AiSettings>;
   testAiConnection(): Promise<AiConnectionTest>;
+
+  // Templated outreach and negotiation (spec §9)
+  getCampaignOutreach(campaignId: string): Promise<OutreachThread[]>;
+  getBrandOutreachThread(campaignId: string, invitationId: string): Promise<OutreachThread>;
+  sendOutreachFollowUp(campaignId: string, invitationId: string): Promise<OutreachThread>;
+  respondToOfferAsBrand(input: OfferResponseInput & { campaignId: string }): Promise<OutreachThread>;
+  getOutreachQuota(): Promise<OutreachQuota>;
+  getMyOffers(): Promise<OutreachThread[]>;
+  getMyOffer(invitationId: string): Promise<OutreachThread>;
+  respondToOffer(input: OfferResponseInput): Promise<OutreachThread>;
+  getOutreachSettings(): Promise<OutreachSettings>;
+  updateOutreachSettings(input: Partial<OutreachSettings>): Promise<OutreachSettings>;
+  getMutedBrands(): Promise<MutedBrand[]>;
+  muteBrand(organizationId: string): Promise<void>;
+  unmuteBrand(organizationId: string): Promise<void>;
+  getAdminOutreachMessages(filter: AdminOutreachFilter): Promise<AdminPage<AdminOutreachMessage>>;
+  getAdminOutreachThread(invitationId: string): Promise<OutreachThread>;
 }

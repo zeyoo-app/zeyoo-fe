@@ -1,6 +1,7 @@
 import { SESSION_EXPIRED_EVENT, STAFF_SESSION_EXPIRED_EVENT } from '../auth/sessionEvents';
 import type { Money } from '../money/money';
 import type { ZeyooApi } from './ZeyooApi';
+import type { AdminOutreachMessage, InviteOutcome, MutedBrand, OutreachQuota, OutreachSettings, OutreachThread } from './outreach';
 import { readServerSentEvents } from '../ai/sse';
 import { ApiError } from './errors';
 import type {
@@ -620,9 +621,33 @@ export function createBackendApi(baseUrl: string, channel: SessionChannel = APP_
       if (filter?.verifiedOnly) query.set('verifiedOnly', 'true');
       const path = query.size ? `/creators?${query}` : '/creators';
       return (await request<(BackendProfile & { userId: string; socialAccounts?: BackendSocialAccount[] })[]>('GET', path)).map((creator) => ({ id: creator.userId, handle: creator.username ? `@${creator.username}` : creator.headline ?? creator.displayName, displayName: creator.displayName, avatarUrl: creator.avatarUrl ?? undefined, platforms: (creator.socialAccounts ?? []).map((account) => platform(account.platform)), categories: [], followers: 0, averageViews: 0, verified: creator.verificationStatus === 'VERIFIED' })); },
-    async inviteCreator({ campaignId, creatorId, email }) {
-      await request('POST', `/campaigns/${campaignId}/invitations`, creatorId ? { creatorUserId: creatorId } : { creatorEmail: email });
+    async inviteCreator({ campaignId, creatorId, email, note }) {
+      const target = creatorId ? { creatorUserId: creatorId } : { creatorEmail: email };
+      return request<InviteOutcome>('POST', `/campaigns/${campaignId}/invitations`, note ? { ...target, note } : target);
     },
+    async getCampaignOutreach(campaignId) { return request<OutreachThread[]>('GET', `/campaigns/${campaignId}/outreach`); },
+    async getBrandOutreachThread(campaignId, invitationId) { return request<OutreachThread>('GET', `/campaigns/${campaignId}/outreach/${invitationId}`); },
+    async sendOutreachFollowUp(campaignId, invitationId) { return request<OutreachThread>('POST', `/campaigns/${campaignId}/outreach/${invitationId}/follow-up`); },
+    async respondToOfferAsBrand({ campaignId, invitationId, offerId, ...body }) {
+      return request<OutreachThread>('POST', `/campaigns/${campaignId}/outreach/${invitationId}/offers/${offerId}/respond`, body);
+    },
+    async getOutreachQuota() { return request<OutreachQuota>('GET', `/organizations/${await currentOrganizationId()}/outreach/quota`); },
+    async getMyOffers() { return request<OutreachThread[]>('GET', '/me/outreach'); },
+    async getMyOffer(invitationId) { return request<OutreachThread>('GET', `/me/outreach/${invitationId}`); },
+    async respondToOffer({ invitationId, offerId, ...body }) {
+      return request<OutreachThread>('POST', `/me/outreach/${invitationId}/offers/${offerId}/respond`, body);
+    },
+    async getOutreachSettings() { return request<OutreachSettings>('GET', '/me/outreach-settings'); },
+    async updateOutreachSettings(input) { return request<OutreachSettings>('PATCH', '/me/outreach-settings', input); },
+    async getMutedBrands() { return request<MutedBrand[]>('GET', '/me/outreach-mutes'); },
+    async muteBrand(organizationId) { await request('POST', '/me/outreach-mutes', { organizationId }); },
+    async unmuteBrand(organizationId) { await request('DELETE', `/me/outreach-mutes/${organizationId}`); },
+    async getAdminOutreachMessages(filter) {
+      const params = new URLSearchParams();
+      for (const [key, value] of Object.entries(filter)) if (value) params.set(key, String(value));
+      return request<AdminPage<AdminOutreachMessage>>('GET', `/admin/outreach/messages?${params.toString()}`);
+    },
+    async getAdminOutreachThread(invitationId) { return request<OutreachThread>('GET', `/admin/outreach/threads/${invitationId}`); },
     async getCampaignInvitations(campaignId) {
       return (await request<BackendInvitation[]>('GET', `/campaigns/${campaignId}/invitations`)).map(mapInvitation);
     },

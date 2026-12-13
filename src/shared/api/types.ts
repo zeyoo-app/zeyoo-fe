@@ -611,8 +611,10 @@ export interface InviteCreatorInput {
   campaignId: string;
   /** Invite a creator found in the directory... */
   creatorId?: string;
-  /** ...or one the brand already knows, by the email they signed up with. */
+  /** ...or by email: a creator on Zeyoo gets the invitation, anyone else one email invite. */
   email?: string;
+  /** The brand's note in the invitation template (300 characters, no contact details or links). */
+  note?: string;
 }
 
 export type InvitationStatus = 'pending' | 'accepted' | 'declined' | 'revoked';
