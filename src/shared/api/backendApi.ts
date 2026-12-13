@@ -834,7 +834,7 @@ function mapCampaign(value: BackendCampaign, brandName: string): Campaign {
     store: value.store ?? undefined,
     distanceKm: value.distanceKm ?? undefined,
     title: value.title,
-    brandName,
+    brandName: value.organization?.name ?? brandName,
     platform: platform(value.platform),
     platforms: (value.platforms?.length ? value.platforms : [value.platform]).map(platform),
     contentType: value.contentType === 'CLIPPING' ? 'clipping' : 'ugc',
