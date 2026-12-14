@@ -12,7 +12,7 @@ import type { Role } from "@/shared/api";
 import { routeAfterSignIn, useAuthStore } from "@/shared/auth";
 import { tr } from "@/shared/i18n";
 
-type Stage = "signing-in" | "choose-role" | "failed";
+type Stage = "signing-in" | "choose-role" | "failed" | "sso-required";
 
 /**
  * Where Google sends the browser back. A returning user goes straight in. A brand-new
@@ -56,6 +56,8 @@ export default function Page() {
           idToken.current
         ) {
           setStage("choose-role");
+        } else if (errorCodeOf(cause) === API_ERROR.ssoRequired) {
+          setStage("sso-required");
         } else {
           setStage("failed");
         }
@@ -124,7 +126,14 @@ export default function Page() {
 
   return (
     <main className="flex min-h-dvh items-center justify-center p-6 text-center text-sm text-text">
-      {stage === "failed" ? (
+      {stage === "sso-required" ? (
+        <p>
+          {tr("Your company requires you to sign in with SSO.")}{" "}
+          <Link href="/sign-in/sso" className="underline">
+            {tr("Sign in with SSO")}
+          </Link>
+        </p>
+      ) : stage === "failed" ? (
         <p>
           {tr("Could not sign in with Google.")}{" "}
           <Link href="/sign-in" className="underline">

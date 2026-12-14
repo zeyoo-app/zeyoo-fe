@@ -15,6 +15,7 @@ import {
   ListChecks,
   LogOut,
   Megaphone,
+  MessagesSquare,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
@@ -84,6 +85,12 @@ const ADMIN_NAV: AdminNavSection[] = [
         label: "Earnings reviews",
         icon: ShieldAlert,
         queue: "fraud",
+      },
+      {
+        href: "/admin/outreach",
+        area: "trust",
+        label: "Outreach",
+        icon: MessagesSquare,
       },
       {
         href: "/admin/verifications",

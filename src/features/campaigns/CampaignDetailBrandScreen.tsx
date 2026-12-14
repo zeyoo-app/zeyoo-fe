@@ -67,6 +67,7 @@ import { tr } from "@/shared/i18n";
 import { BrandPlacesSection } from "../nearby/BrandPlacesSection";
 import { useBrandBilling } from "../earnings/hooks";
 import { ParticipantsSection } from "../perks/ParticipantsSection";
+import { BrandOutreachSection } from "../outreach/BrandOutreachSection";
 import { useSubscribeAndPublish } from "../perks/hooks";
 import { PerkPill } from "../perks/ui";
 
@@ -390,6 +391,7 @@ function CampaignDetail({
               isBusy={closeCase.isPending}
               onClose={(caseId, action) => closeCase.mutate({ caseId, action })}
             />
+            <BrandOutreachSection campaignId={campaign.id} />
             <CampaignScheduleSection campaign={campaign} />
             <BrandPlacesSection campaign={campaign} placesApiKey={placesApiKey} />
             <CampaignBriefSection campaign={campaign} />
