@@ -73,7 +73,52 @@ import type {
   PostViews,
   ReviewDecision,
   ViewTrackingOutcome,
+  AdminKycStatus,
+  KycStatus,
+  WithdrawalQuote,
 } from './types';
+
+/** The KYC endpoints send money as { amountMinor, currencyCode }; screens use Money. */
+interface BackendMoney { amountMinor: number; currencyCode: string }
+
+function toMoney(value: BackendMoney): Money {
+  return { minorUnits: value.amountMinor, currency: value.currencyCode };
+}
+
+type BackendKycStatus = Omit<
+  KycStatus,
+  'monthlyLimit' | 'monthlyUsed' | 'monthlyRemaining' | 'instantDailyLimit' | 'instantUsedToday' | 'instantRemainingToday' | 'instantFee'
+> & {
+  monthlyLimit: BackendMoney;
+  monthlyUsed: BackendMoney;
+  monthlyRemaining: BackendMoney;
+  instantDailyLimit: BackendMoney;
+  instantUsedToday: BackendMoney;
+  instantRemainingToday: BackendMoney;
+  instantFee: { bps: number; minimum: BackendMoney };
+};
+
+function mapKycStatus(status: BackendKycStatus): KycStatus {
+  return {
+    ...status,
+    monthlyLimit: toMoney(status.monthlyLimit),
+    monthlyUsed: toMoney(status.monthlyUsed),
+    monthlyRemaining: toMoney(status.monthlyRemaining),
+    instantDailyLimit: toMoney(status.instantDailyLimit),
+    instantUsedToday: toMoney(status.instantUsedToday),
+    instantRemainingToday: toMoney(status.instantRemainingToday),
+    instantFee: { bps: status.instantFee.bps, minimum: toMoney(status.instantFee.minimum) },
+  };
+}
+
+interface BackendWithdrawalQuote {
+  amount: BackendMoney;
+  speed: WithdrawalQuote['speed'];
+  fee: BackendMoney;
+  net: BackendMoney;
+  monthlyRemaining: BackendMoney;
+  instantRemainingToday: BackendMoney;
+}
 
 interface BackendTokens { accessToken: string; refreshToken: string }
 interface BackendAccount { id: string; email: string | null; phone?: string | null; type: string; emailVerifiedAt?: string | null; phoneVerifiedAt?: string | null; organizations?: { organizationId: string; name: string }[]; hasCreatorProfile?: boolean }
@@ -709,7 +754,20 @@ export function createBackendApi(baseUrl: string, channel: SessionChannel = APP_
     async getWallet() { return request('GET', '/me/wallet'); },
     async getLedger() { return request('GET', '/me/ledger'); },
     async connectPayout() { return request('POST', '/me/payout/connect'); },
-    async requestWithdrawal({ amount }) { await request('POST', '/me/withdrawals', { amountMinor: amount.minorUnits, currencyCode: amount.currency }); return this.getWallet(); },
+    async requestWithdrawal({ amount, speed = 'STANDARD' }) { await request('POST', '/me/withdrawals', { amountMinor: amount.minorUnits, currencyCode: amount.currency, speed }); return this.getWallet(); },
+    async getKycStatus() { return mapKycStatus(await request<BackendKycStatus>('GET', '/me/kyc')); },
+    async quoteWithdrawal({ amount, speed = 'STANDARD' }) {
+      const query = new URLSearchParams({ amountMinor: String(amount.minorUnits), currencyCode: amount.currency, speed });
+      const quote = await request<BackendWithdrawalQuote>('GET', `/me/withdrawals/quote?${query.toString()}`);
+      return {
+        amount: toMoney(quote.amount),
+        speed: quote.speed,
+        fee: toMoney(quote.fee),
+        net: toMoney(quote.net),
+        monthlyRemaining: toMoney(quote.monthlyRemaining),
+        instantRemainingToday: toMoney(quote.instantRemainingToday),
+      };
+    },
     async getBrandLedger() { const id = await currentOrganizationId(); return request('GET', `/organizations/${id}/ledger`); },
     async getBrandBilling() {
       const id = await currentOrganizationId();
@@ -798,6 +856,17 @@ export function createBackendApi(baseUrl: string, channel: SessionChannel = APP_
     },
     async closeAdminCampaign(campaignId) { await request('POST', `/admin/campaigns/${campaignId}/close`); },
     async getAdminFundings(page = 1) { return request<AdminPage<AdminFunding>>('GET', `/admin/fundings?page=${page}`); },
+    async getAdminCreatorKyc(userId) {
+      const status = await request<BackendKycStatus & { override: AdminKycStatus['override'] }>('GET', `/admin/creators/${userId}/kyc`);
+      return { ...mapKycStatus(status), override: status.override };
+    },
+    async recordAdminKycDocumentCheck({ userId, documentType, mawthooqLicenceNumber }) {
+      await request('PUT', `/admin/creators/${userId}/kyc/document-check`, { documentType, mawthooqLicenceNumber });
+    },
+    async clearAdminKycDocumentCheck(userId) { await request('DELETE', `/admin/creators/${userId}/kyc/document-check`); },
+    async setAdminKycLimits({ userId, monthlyLimitSar, instantDailyLimitSar, note }) {
+      await request('PUT', `/admin/creators/${userId}/kyc/limits`, { monthlyLimitSar, instantDailyLimitSar, note });
+    },
     async getAdminWithdrawals(scope, page = 1) { return request<AdminPage<AdminWithdrawal>>('GET', `/admin/withdrawals?scope=${scope}&page=${page}`); },
     async decideAdminWithdrawal({ withdrawalId, action, reason }) {
       await request('POST', `/admin/withdrawals/${withdrawalId}/${action}`, action === 'hold' ? { reason } : undefined);

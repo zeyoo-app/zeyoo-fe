@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { queryKeys, useApi } from '@/shared/api';
-import type { Money, RedirectUrl, WithdrawInput } from '@/shared/api';
+import type { Money, RedirectUrl, WithdrawInput, WithdrawalSpeed } from '@/shared/api';
 
 /** Hands the browser to a hosted Stripe page (payout setup, checkout, card entry). */
 function openHostedPage({ url }: RedirectUrl) {
@@ -51,9 +51,29 @@ export function useRequestWithdrawal() {
   return useMutation({
     mutationFn: (input: WithdrawInput) => api.requestWithdrawal(input),
     onSuccess: () => {
+      // The wallet key prefixes the ledger, tier and quote keys too.
       queryClient.invalidateQueries({ queryKey: queryKeys.wallet });
-      queryClient.invalidateQueries({ queryKey: queryKeys.ledger });
     },
+  });
+}
+
+/** The creator's withdrawal tier, what unlocks the next one and the limits left. */
+export function useKycStatus() {
+  const api = useApi();
+  return useQuery({ queryKey: queryKeys.kyc, queryFn: () => api.getKycStatus() });
+}
+
+/**
+ * The fee and remaining limits for a withdrawal, from the server (the client never
+ * computes money). Off until there is an amount to price.
+ */
+export function useWithdrawalQuote(amount: Money | null, speed: WithdrawalSpeed) {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.withdrawalQuote(amount?.minorUnits ?? 0, amount?.currency ?? '', speed),
+    queryFn: () => api.quoteWithdrawal({ amount: amount!, speed }),
+    enabled: amount !== null && amount.minorUnits > 0,
+    retry: false,
   });
 }
 

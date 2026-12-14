@@ -445,8 +445,73 @@ export interface LedgerEntry {
   status: 'completed' | 'pending' | 'held';
 }
 
+/** STANDARD waits for staff approval and is free; INSTANT is paid at once for a fee (Tier 2). */
+export type WithdrawalSpeed = 'STANDARD' | 'INSTANT';
+
 export interface WithdrawInput {
   amount: Money;
+  speed?: WithdrawalSpeed;
+}
+
+/** Withdrawal verification tiers: 0 Basic, 1 Verified, 2 Trusted. */
+export type KycTier = 0 | 1 | 2;
+
+export type KycRequirementKey =
+  | 'EMAIL_VERIFIED'
+  | 'PHONE_VERIFIED'
+  | 'PAYOUT_ACCOUNT_READY'
+  | 'IDENTITY_APPROVED'
+  | 'ID_DOCUMENT_CHECKED'
+  | 'ACCOUNT_AGE'
+  | 'APPROVED_SUBMISSIONS'
+  | 'NO_OPEN_FRAUD_CASE';
+
+export type IdDocumentType = 'NATIONAL_ID' | 'PASSPORT';
+
+/** The creator's withdrawal tier, what unlocks the next one, and what is left to withdraw. */
+export interface KycStatus {
+  tier: KycTier;
+  nextTier: 1 | 2 | null;
+  missingForNextTier: KycRequirementKey[];
+  requirements: { key: KycRequirementKey; tier: 1 | 2; met: boolean }[];
+  canWithdraw: boolean;
+  instantAllowed: boolean;
+  /** A staff member changed this creator's limits. */
+  overridden: boolean;
+  monthlyLimit: Money;
+  monthlyUsed: Money;
+  monthlyRemaining: Money;
+  instantDailyLimit: Money;
+  instantUsedToday: Money;
+  instantRemainingToday: Money;
+  /** Instant fee: basis points (150 = 1.5%) and the minimum, in the wallet currency. */
+  instantFee: { bps: number; minimum: Money };
+  accountAgeDays: number;
+  requiredAccountDays: number;
+  approvedSubmissions: number;
+  requiredApprovedSubmissions: number;
+  idDocument: { type: IdDocumentType; checkedAt: string } | null;
+  mawthooqLicenceNumber: string | null;
+}
+
+export interface AdminKycStatus extends KycStatus {
+  override: {
+    /** Whole SAR; null means the tier default applies. */
+    monthlyLimitSar: number | null;
+    instantDailyLimitSar: number | null;
+    note: string | null;
+    at: string | null;
+  };
+}
+
+/** The fee and what reaches the bank, shown before the creator confirms. */
+export interface WithdrawalQuote {
+  amount: Money;
+  speed: WithdrawalSpeed;
+  fee: Money;
+  net: Money;
+  monthlyRemaining: Money;
+  instantRemainingToday: Money;
 }
 
 /**
@@ -971,6 +1036,10 @@ export interface AdminWithdrawal {
   currencyCode: string;
   status: AdminWithdrawalStatus;
   holdReason: string | null;
+  speed?: WithdrawalSpeed;
+  /** Instant withdrawal fee kept by the platform (minor units). */
+  feeAmountMinor?: number;
+  payoutProvider?: string | null;
   destinationAccountId: string | null;
   transferId: string | null;
   decidedByEmail: string | null;

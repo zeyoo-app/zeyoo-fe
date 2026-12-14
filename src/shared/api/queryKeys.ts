@@ -25,6 +25,9 @@ export const queryKeys = {
   campaignApplications: (campaignId: string) => ['campaigns', campaignId, 'applications'] as const,
   wallet: ['wallet'] as const,
   ledger: ['wallet', 'ledger'] as const,
+  kyc: ['wallet', 'kyc'] as const,
+  withdrawalQuote: (amountMinor: number, currency: string, speed: string) =>
+    ['wallet', 'quote', amountMinor, currency, speed] as const,
   brandBilling: ['brand', 'billing'] as const,
   discoverFeed: (kind: string, sort: string, near: string) => ['discover', 'campaigns', kind, sort, near] as const,
   myParticipation: (campaignId: string) => ['campaigns', campaignId, 'my-participation'] as const,
