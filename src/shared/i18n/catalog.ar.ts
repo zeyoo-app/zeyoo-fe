@@ -1,5 +1,8 @@
-/** Arabic catalog keyed by the English source text. */
+import { kycAr } from './catalog.ar.kyc';
+
+/** Arabic catalog keyed by the English source text. Feature catalogs are spread in. */
 export const ar: Record<string, string> = {
+  ...kycAr,
   // Counted views (paid views, repeat viewers and the view-risk score).
   'Counted views': 'المشاهدات المحتسبة',
   '{counted} counted views': '{counted} مشاهدة محتسبة',
