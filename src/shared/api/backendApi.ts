@@ -4,6 +4,7 @@ import type { ZeyooApi } from './ZeyooApi';
 import type { AdminOutreachMessage, InviteOutcome, MutedBrand, OutreachQuota, OutreachSettings, OutreachThread } from './outreach';
 import { readServerSentEvents } from '../ai/sse';
 import { ApiError } from './errors';
+import type { CampaignPlace, CampaignPlaces, City, LocalCheckResult, MyLocation, NearbyRangeKm } from './nearbyTypes';
 import type { OrganizationSso, SsoDiscovery } from './ssoTypes';
 import type {
   AdminApiKey,
@@ -136,7 +137,7 @@ interface BackendWithdrawalQuote {
 interface BackendTokens { accessToken: string; refreshToken: string }
 interface BackendAccount { id: string; email: string | null; phone?: string | null; type: string; emailVerifiedAt?: string | null; phoneVerifiedAt?: string | null; organizations?: { organizationId: string; name: string }[]; hasCreatorProfile?: boolean }
 interface BackendOrganization { id: string; name: string; website?: string | null; industry?: string | null; logoUrl?: string | null; storeAddress?: string | null; storeCity?: string | null; storeCountryCode?: string | null; storeLat?: number | null; storeLng?: number | null; storeTimezone?: string | null }
-interface BackendCampaign { id: string; submissionCount?: number; pendingSubmissionCount?: number; title: string; description: string; guidelines?: string | null; platform: string; platforms?: string[]; maxRewardPerCreatorAmount?: number | null; hashtags?: string[]; mentions?: string[]; referenceMaterials?: { name: string; url: string }[]; status: string; currencyCode: string; budgetAmount: number | null; rewardAmount: number | null; kind?: 'CASH' | 'PERK'; perk?: BackendCampaignPerk | null; store?: StoreLocation | null; distanceKm?: number | null; spotsLeft?: number | null; organization?: { name?: string }; organizationId: string; categoryId?: string | null; startDate?: string; endDate?: string; rewardType?: string; goals?: string | null; audience?: string | null; contentType?: string; coverImageUrl?: string | null }
+interface BackendCampaign { id: string; submissionCount?: number; pendingSubmissionCount?: number; title: string; description: string; guidelines?: string | null; platform: string; platforms?: string[]; maxRewardPerCreatorAmount?: number | null; hashtags?: string[]; mentions?: string[]; referenceMaterials?: { name: string; url: string }[]; status: string; currencyCode: string; budgetAmount: number | null; rewardAmount: number | null; kind?: 'CASH' | 'PERK'; perk?: BackendCampaignPerk | null; store?: StoreLocation | null; distanceKm?: number | null; spotsLeft?: number | null; localOnly?: boolean; organization?: { name?: string }; organizationId: string; categoryId?: string | null; startDate?: string; endDate?: string; rewardType?: string; goals?: string | null; audience?: string | null; contentType?: string; coverImageUrl?: string | null }
 interface BackendFunding { fundingId: string; checkoutUrl?: string | null; amountMinor: number; feeMinor?: number; currencyCode: string; status?: 'PENDING' | 'SUCCEEDED' | 'FAILED' }
 interface RequestOptions {
   headers?: Record<string, string>;
@@ -473,7 +474,7 @@ export function createBackendApi(baseUrl: string, channel: SessionChannel = APP_
       const value = await request<BackendCampaign>('POST', `/organizations/${id}/campaigns`, {
         title: input.title, description: describeCampaign(input), guidelines: serializeGuidelines(input.requirements),
         platforms: input.platforms.map((item) => item.toUpperCase()), hashtags: input.requirements.hashtags, mentions: input.requirements.mentions, referenceMaterials: (input.referenceMaterials ?? []).map(({ name, url }) => ({ name, url })), maxRewardPerCreatorAmount: input.perCreatorCap.minorUnits > 0 && input.perCreatorCap.minorUnits < input.budget.minorUnits ? input.perCreatorCap.minorUnits : undefined, contentType: input.contentType.toUpperCase(), categoryId: input.categoryId,
-        coverImageUrl: await hostedImageUrl(input.coverImageUrl), visibility: input.visibility === 'private' ? 'PRIVATE' : 'PUBLIC', startDate: input.startDate ?? new Date().toISOString(), endDate: input.endDate, goals: input.goals?.trim() || undefined, audience: input.audience?.trim() || undefined,
+        coverImageUrl: await hostedImageUrl(input.coverImageUrl), visibility: input.visibility === 'private' ? 'PRIVATE' : 'PUBLIC', localOnly: input.localOnly || undefined, startDate: input.startDate ?? new Date().toISOString(), endDate: input.endDate, goals: input.goals?.trim() || undefined, audience: input.audience?.trim() || undefined,
         currencyCode: input.budget.currency, budgetAmount: input.budget.minorUnits, rewardType: input.rewardType === 'per_item' ? 'FIXED_PER_ITEM' : 'PER_VIEW', rewardAmount: input.ratePerThousandViews.minorUnits,
       });
       return mapCampaign(value, organizationName);
@@ -546,6 +547,34 @@ export function createBackendApi(baseUrl: string, channel: SessionChannel = APP_
       if (result.status === 'CHECKOUT') return { status: 'checkout', url: result.checkoutUrl };
       if (!result.confirmUrl) throw new ApiError('Your bank needs to confirm this payment. Try again in a moment.');
       return { status: 'confirm', url: result.confirmUrl };
+    },
+    async getCities() { return request<City[]>('GET', '/nearby/cities'); },
+    async getMyLocation() { return mapMyLocation(await request<BackendMyLocation>('GET', '/me/location')); },
+    async setHomeCity(cityId, settings) { return mapMyLocation(await request<BackendMyLocation>('PUT', '/me/location', { source: 'CITY', cityId, ...settings })); },
+    async updateLocationSettings(settings) { return mapMyLocation(await request<BackendMyLocation>('PATCH', '/me/location', settings)); },
+    async forgetMyLocation() { await request<void>('DELETE', '/me/location'); },
+    async getNearbyCampaigns({ rangeKm, kind }) {
+      const query = new URLSearchParams({ kind: kind.toUpperCase(), ...(rangeKm ? { rangeKm: String(rangeKm) } : {}) });
+      const feed = await request<BackendNearbyFeed>('GET', `/nearby/campaigns?${query}`);
+      return {
+        rangeKm: feed.rangeKm as NearbyRangeKm,
+        source: feed.source === 'DEVICE' ? 'device' : 'city',
+        city: feed.city,
+        campaigns: feed.campaigns.map((item) => ({
+          ...mapCampaign(item, item.organization?.name ?? 'Brand'),
+          approxDistanceKm: item.approxDistanceKm,
+          inArea: item.inArea,
+        })),
+      };
+    },
+    async getCampaignPlaces(campaignId) { return mapPlaces(await request<BackendCampaignPlaces>('GET', `/campaigns/${campaignId}/places`)); },
+    async replaceCampaignPlaces(campaignId, places) {
+      const body = { places: places.map(({ label, address, lat, lng, radiusMeters, googlePlaceId }) => ({ label, address, lat, lng, radiusMeters, googlePlaceId })) };
+      return mapPlaces(await request<BackendCampaignPlaces>('PUT', `/campaigns/${campaignId}/places`, body));
+    },
+    async checkLocalAccess(campaignId) {
+      const result = await request<BackendLocalCheck>('POST', `/campaigns/${campaignId}/local-check`, {});
+      return { passed: result.passed, reason: result.reason.toLowerCase() as LocalCheckResult['reason'], attemptsLeft: result.attemptsLeft, validUntil: result.validUntil ?? undefined };
     },
     async participate(campaignId) { return mapParticipation(await request<BackendParticipation>('POST', `/campaigns/${campaignId}/participation`)); },
     async getMyParticipation(campaignId) {
@@ -654,11 +683,11 @@ export function createBackendApi(baseUrl: string, channel: SessionChannel = APP_
     async resubmitSubmission({ submissionId, ...content }) { return { ...mapSubmission(await request<BackendSubmission>('POST', `/submissions/${submissionId}/revisions`, toContentBody(content))), campaignTitle: 'Campaign', brandName: 'Brand', cap: ZERO_USD, capReached: false, earningsFinal: false }; },
     async startVideoUpload({ contentType, size }) { return request<VideoUploadTicket>('POST', '/media/uploads/videos', { contentType, size }); },
     async completeVideoUpload(uploadId) { return request<UploadedVideo>('POST', `/media/uploads/videos/${uploadId}/complete`); },
-    async updateCampaign({ campaignId, title, brief, goals, audience, contentRules, hashtags, mentions, endDate }) {
+    async updateCampaign({ campaignId, title, brief, goals, audience, contentRules, hashtags, mentions, endDate, localOnly }) {
       const value = await request<BackendCampaign>('PATCH', `/campaigns/${campaignId}`, {
         title: title?.trim(), description: brief?.trim(), goals: goals?.trim(), audience: audience?.trim(),
         guidelines: contentRules ? serializeGuidelines({ contentRules, hashtags: [], mentions: [], disclosureRequired: true }) : undefined,
-        hashtags, mentions, endDate,
+        hashtags, mentions, endDate, localOnly,
       });
       return mapCampaign(value, value.organization?.name ?? 'Brand');
     },
@@ -1045,6 +1074,7 @@ function mapCampaign(value: BackendCampaign, brandName: string): Campaign {
       : undefined,
     store: value.store ?? undefined,
     distanceKm: value.distanceKm ?? undefined,
+    localOnly: value.localOnly ?? false,
     title: value.title,
     brandName: value.organization?.name ?? brandName,
     platform: platform(value.platform),
@@ -1073,6 +1103,30 @@ function storeOf(organization: BackendOrganization): StoreLocation | undefined {
   const { storeAddress, storeCity, storeCountryCode, storeLat, storeLng, storeTimezone } = organization;
   if (!storeAddress || !storeCity || !storeCountryCode || storeLat == null || storeLng == null) return undefined;
   return { address: storeAddress, city: storeCity, countryCode: storeCountryCode, lat: storeLat, lng: storeLng, timezone: storeTimezone ?? 'UTC' };
+}
+
+interface BackendMyLocation { saved: boolean; source: 'DEVICE' | 'CITY' | null; city: City | null; rangeKm: number; alertsEnabled: boolean; updatedAt: string | null }
+interface BackendNearbyFeed { rangeKm: number; source: 'DEVICE' | 'CITY'; city: City | null; campaigns: (BackendCampaign & { approxDistanceKm: number; inArea: boolean | null })[] }
+interface BackendCampaignPlaces { localOnly: boolean; places: (CampaignPlace & { id: string; googlePlaceId: string | null })[]; inArea: boolean | null }
+interface BackendLocalCheck { passed: boolean; reason: string; attemptsLeft: number; validUntil: string | null }
+
+function mapMyLocation(value: BackendMyLocation): MyLocation {
+  return {
+    saved: value.saved,
+    source: value.source === 'DEVICE' ? 'device' : value.source === 'CITY' ? 'city' : null,
+    city: value.city,
+    rangeKm: value.rangeKm as NearbyRangeKm,
+    alertsEnabled: value.alertsEnabled,
+    updatedAt: value.updatedAt ?? undefined,
+  };
+}
+
+function mapPlaces(value: BackendCampaignPlaces): CampaignPlaces {
+  return {
+    localOnly: value.localOnly,
+    inArea: value.inArea,
+    places: value.places.map((place) => ({ ...place, googlePlaceId: place.googlePlaceId ?? undefined })),
+  };
 }
 
 function mapParticipation(value: BackendParticipation): PerkParticipation {

@@ -9,5 +9,11 @@ export default async function Page({
 }) {
   const { id } = await params;
   const { subscription } = await searchParams;
-  return <CampaignDetailBrandScreen campaignId={id} returnedFromStripe={subscription === 'success'} />;
+  return (
+    <CampaignDetailBrandScreen
+      campaignId={id}
+      returnedFromStripe={subscription === 'success'}
+      placesApiKey={process.env.GOOGLE_PLACES_API_KEY || undefined}
+    />
+  );
 }

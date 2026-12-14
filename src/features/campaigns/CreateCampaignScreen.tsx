@@ -40,7 +40,7 @@ import type {
   SocialPlatform,
 } from "@/shared/api";
 import { platformLabel, platformsLabel } from "@/shared/format/platform";
-import type { AiBriefDraft } from "@/shared/api";
+import type { AiBriefDraft, CampaignPlace } from "@/shared/api";
 import { formatCampaignReward, formatMoney } from "@/shared/money/money";
 
 import { AiBriefDialog } from "./AiBriefDialog";
@@ -68,9 +68,12 @@ import {
   useSetCampaignStatus,
 } from "./hooks";
 import { useBrandBilling } from "../earnings/hooks";
+import { useReplaceCampaignPlaces } from "../nearby/hooks";
+import { PlacesEditor } from "../nearby/PlacesEditor";
+import { WhereSummary } from "../nearby/WhereSummary";
 import { tr } from "@/shared/i18n";
 
-type WizardStep = 1 | 2 | 3 | "review";
+type WizardStep = 1 | 2 | 3 | 4 | "review";
 
 const PLATFORMS = (
   ["instagram", "tiktok", "youtube", "facebook", "snapchat", "x"] as const
@@ -116,8 +119,18 @@ const VISIBILITY_HINT: Record<CampaignVisibility, string> = {
   private: "Hidden from Discover — only creators you invite can see it.",
 };
 
-export function CreateCampaignScreen() {
+export function CreateCampaignScreen({
+  placesApiKey,
+}: {
+  /** GOOGLE_PLACES_API_KEY; without it the optional "Where" step is hidden. */
+  placesApiKey?: string;
+} = {}) {
   const router = useRouter();
+  const replacePlaces = useReplaceCampaignPlaces();
+  const [places, setPlaces] = useState<CampaignPlace[]>([]);
+  const [localOnly, setLocalOnly] = useState(false);
+  const [placesError, setPlacesError] = useState<string | null>(null);
+  const totalSteps = placesApiKey ? 4 : 3;
   const categories = useCampaignCategories();
   const createCampaign = useCreateCampaign();
   const [step, setStep] = useState<WizardStep>(1);
@@ -219,7 +232,8 @@ export function CreateCampaignScreen() {
     if (step === 1) router.back();
     else if (step === 2) goToStep(1);
     else if (step === 3) goToStep(2);
-    else goToStep(3);
+    else if (step === 4) goToStep(3);
+    else goToStep(placesApiKey ? 4 : 3);
   }
 
   /** Copies an AI draft into the requirements, asking first when it would replace text. */
@@ -291,12 +305,29 @@ export function CreateCampaignScreen() {
         disclosureRequired: true,
       },
       referenceMaterials: parseReferences(references),
+      localOnly: localOnly && places.length > 0,
     };
+    let created: Campaign;
     try {
-      setDraft(await createCampaign.mutateAsync(input));
+      created = await createCampaign.mutateAsync(input);
     } catch {
       // The review step renders the mutation error and keeps the form editable.
+      return;
     }
+    setPlacesError(null);
+    if (places.length > 0) {
+      try {
+        await replacePlaces.mutateAsync({ campaignId: created.id, places });
+      } catch (error) {
+        // The draft exists; its places can be added again from the campaign's edit page.
+        setPlacesError(
+          error instanceof Error
+            ? error.message
+            : tr("The campaign was saved, but its places could not be."),
+        );
+      }
+    }
+    setDraft(created);
   }
 
   if (live) {
@@ -340,19 +371,45 @@ export function CreateCampaignScreen() {
           mentions={appendTags(mentions, mentionDraft, "@").join(" ")}
           contentRules={contentRules}
           references={references}
-          loading={createCampaign.isPending}
+          where={
+            placesApiKey ? (
+              <WhereSummary places={places} localOnly={localOnly} />
+            ) : null
+          }
+          loading={createCampaign.isPending || replacePlaces.isPending}
           error={
             createCampaign.error instanceof Error
               ? createCampaign.error.message
-              : null
+              : placesError
           }
           onEdit={goToStep}
           onContinue={() => void createDraft()}
         />
       ) : (
         <>
-          <StepProgress step={step} />
-          {step === 1 ? (
+          <StepProgress step={step} total={totalSteps} />
+          {step === 4 && placesApiKey ? (
+            <>
+              <StepHeading
+                title={tr("Where")}
+                subtitle={tr(
+                  "Optional: pin the campaign to your branches so nearby creators find it first.",
+                )}
+              />
+              <PlacesEditor
+                apiKey={placesApiKey}
+                places={places}
+                onPlacesChange={setPlaces}
+                localOnly={localOnly}
+                onLocalOnlyChange={setLocalOnly}
+              />
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Button onClick={() => goToStep("review")}>
+                  {places.length > 0 ? tr("Next Step") : tr("Skip for now")}
+                </Button>
+              </div>
+            </>
+          ) : step === 1 ? (
             <BasicsStep
               campaignType={campaignType}
               visibility={visibility}
@@ -437,7 +494,9 @@ export function CreateCampaignScreen() {
               onReferencesChange={setReferences}
               onBlurField={touch}
               errors={shown(3, requirementsErrors)}
-              onContinue={() => continueFrom(3, requirementsErrors, "review")}
+              onContinue={() =>
+                continueFrom(3, requirementsErrors, placesApiKey ? 4 : "review")
+              }
               onDraftWithAi={() => setAiBriefOpen(true)}
             />
           )}
@@ -467,13 +526,13 @@ export function CreateCampaignScreen() {
   );
 }
 
-function StepProgress({ step }: { step: 1 | 2 | 3 }) {
+function StepProgress({ step, total }: { step: 1 | 2 | 3 | 4; total: number }) {
   return (
     <div className="mb-6 flex flex-col gap-2">
       <p className="text-sm text-text-muted">
-        {tr("Step {step} of 3", { step })}
+        {tr("Step {step} of {total}", { step, total })}
       </p>
-      <ProgressBar value={step / 3} />
+      <ProgressBar value={step / total} />
     </div>
   );
 }
@@ -1044,9 +1103,11 @@ interface ReviewProps {
   mentions: string;
   contentRules: string[];
   references: string;
+  /** The "Where" step's summary, when the step is offered. */
+  where?: ReactNode;
   loading: boolean;
   error: string | null;
-  onEdit: (step: 1 | 2 | 3) => void;
+  onEdit: (step: 1 | 2 | 3 | 4) => void;
   onContinue: () => void;
 }
 
@@ -1182,6 +1243,11 @@ function ReviewStep(props: ReviewProps) {
           </ReviewBlock>
         ) : null}
       </ReviewSection>
+      {props.where ? (
+        <ReviewSection title={tr("Where")} onEdit={() => props.onEdit(4)}>
+          {props.where}
+        </ReviewSection>
+      ) : null}
       <Card className="bg-primary/10 text-sm">
         {tr(
           "Your wallet will only be charged when you fund and launch this campaign.",

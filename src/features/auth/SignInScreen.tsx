@@ -183,8 +183,6 @@ export function SignInScreen() {
               {tr("Continue")}
             </Button>
           </form>
-            {tr("Continue")}
-          </Button>
           <Link
             href="/sign-in/sso"
             className="self-center p-1 text-center text-sm font-medium text-green-text"

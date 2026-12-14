@@ -64,6 +64,7 @@ import {
   useCampaignSubmissions,
 } from "../submissions/hooks";
 import { tr } from "@/shared/i18n";
+import { BrandPlacesSection } from "../nearby/BrandPlacesSection";
 import { automaticReviewReason } from "@/shared/views/countedViews";
 import { useBrandBilling } from "../earnings/hooks";
 import { ParticipantsSection } from "../perks/ParticipantsSection";
@@ -74,8 +75,11 @@ import { PerkPill } from "../perks/ui";
 export function CampaignDetailBrandScreen({
   campaignId,
   returnedFromStripe = false,
+  placesApiKey,
 }: {
   campaignId: string;
+  /** GOOGLE_PLACES_API_KEY; without it places can be seen but not changed. */
+  placesApiKey?: string;
   /** Back from Stripe after Subscribe & Publish: the campaign goes live once it's paid. */
   returnedFromStripe?: boolean;
 }) {
@@ -106,7 +110,7 @@ export function CampaignDetailBrandScreen({
         isError={campaignQuery.isError}
         data={campaignQuery.data}
       >
-        {(campaign) => <CampaignDetail campaign={campaign} />}
+        {(campaign) => <CampaignDetail campaign={campaign} placesApiKey={placesApiKey} />}
       </AsyncContent>
     </>
   );
@@ -114,7 +118,13 @@ export function CampaignDetailBrandScreen({
 
 type CampaignTab = "overview" | "applications" | "submissions";
 
-function CampaignDetail({ campaign }: { campaign: Campaign }) {
+function CampaignDetail({
+  campaign,
+  placesApiKey,
+}: {
+  campaign: Campaign;
+  placesApiKey?: string;
+}) {
   const router = useRouter();
   const submissionsQuery = useCampaignSubmissions(campaign.id);
   const applicationsQuery = useCampaignApplications(campaign.id);
@@ -384,6 +394,7 @@ function CampaignDetail({ campaign }: { campaign: Campaign }) {
             />
             <BrandOutreachSection campaignId={campaign.id} />
             <CampaignScheduleSection campaign={campaign} />
+            <BrandPlacesSection campaign={campaign} placesApiKey={placesApiKey} />
             <CampaignBriefSection campaign={campaign} />
             <CampaignRequirementsSection campaign={campaign} />
             <CampaignAboutSection campaign={campaign} />
