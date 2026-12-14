@@ -21,6 +21,16 @@ export function useCampaignSubmissions(campaignId: string) {
   });
 }
 
+/** The creator's own posts on a campaign: raw vs counted views and why any were left out. */
+export function useMyCountedViews(campaignId: string, enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.myCountedViews(campaignId),
+    queryFn: () => api.getMyCountedViews(campaignId),
+    enabled,
+  });
+}
+
 /** Every version of one submission and every decision on it. */
 export function useSubmissionHistory(submissionId: string) {
   const api = useApi();

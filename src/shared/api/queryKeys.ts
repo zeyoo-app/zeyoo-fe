@@ -20,6 +20,7 @@ export const queryKeys = {
   nearbyCampaigns: (rangeKm: number, kind: string) => ['nearby', 'campaigns', rangeKm, kind] as const,
   campaignPlaces: (campaignId: string) => ['campaigns', campaignId, 'places'] as const,
   mySubmissions: ['creator', 'submissions'] as const,
+  myCountedViews: (campaignId: string) => ['creator', 'counted-views', campaignId] as const,
   myApplications: ['creator', 'applications'] as const,
   myInvitations: ['creator', 'invitations'] as const,
   campaignApplications: (campaignId: string) => ['campaigns', campaignId, 'applications'] as const,

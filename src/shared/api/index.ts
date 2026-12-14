@@ -8,4 +8,5 @@ export * from './ssoTypes';
 export { ApiError, API_ERROR, errorCodeOf } from './errors';
 export { STAFF_SESSION_CHANNEL, clearBackendSession } from './backendApi';
 export type { SessionChannel } from './backendApi';
+export * from './openApiTypes';
 export * from './outreach';

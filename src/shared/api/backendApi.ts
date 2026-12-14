@@ -7,11 +7,25 @@ import { ApiError } from './errors';
 import type { CampaignPlace, CampaignPlaces, City, LocalCheckResult, MyLocation, NearbyRangeKm } from './nearbyTypes';
 import type { OrganizationSso, SsoDiscovery } from './ssoTypes';
 import type {
+  AdminApiKey,
+  ApiAccessOverview,
+  ApiKeyItem,
+  ApiRequestLogEntry,
+  CreatedApiKey,
+  OpenApiPage,
+  OrganizationApiAccess,
+  WebhookDelivery,
+  WebhookEndpoint,
+  WebhookEndpointWithSecret,
+} from './openApiTypes';
+import type {
   AiIdeasResult,
   PlatformSettings,
   FeeOverride,
   BudgetTransfer,
   CampaignRiskAlert,
+  PostCountedViews,
+  ViewRiskSignal,
   Currencies,
   ApprovalOutcome,
   PayoutPreview,
@@ -158,6 +172,8 @@ interface BackendSubmission {
   creator?: { displayName: string; username: string; avatarUrl: string | null } | null;
   accountVerified?: boolean;
   verifiedPlatforms?: string[];
+  /** Only on the creator's own list (/me/submissions). */
+  campaign?: { title: string; organization?: { name: string } | null } | null;
 }
 interface BackendRevision {
   id?: string; contentType: string; contentUrl: string; note?: string | null; createdAt?: string;
@@ -169,11 +185,14 @@ interface BackendPayoutPreview {
     platform: string;
     url: string | null;
     views: number | null;
+    /** Missing from servers older than counted views. */
+    countedViews?: number | null;
     source: 'LIVE' | 'MANUAL' | 'PLATFORM_API' | null;
     capturedAt: string | null;
     unavailableMessage: string | null;
   }[];
   totalViews: number;
+  totalCountedViews?: number;
   quote: {
     currencyCode: string;
     rewardType: 'PER_VIEW' | 'FIXED_PER_ITEM';
@@ -198,7 +217,7 @@ interface BackendApprovalResult {
 
 interface BackendSubmissionViews {
   posts: {
-    platform: string; url: string | null; views: number; likes: number; comments: number; shares: number;
+    platform: string; url: string | null; views: number; countedViews?: number; likes: number; comments: number; shares: number;
     source: 'MANUAL' | 'PLATFORM_API' | null; capturedAt: string | null;
   }[];
 }
@@ -207,7 +226,16 @@ interface BackendInvitation {
   creator?: { displayName: string; username: string; avatarUrl: string | null } | null;
 }
 interface BackendSocialAccount { platform: string; handle: string; status: string; verifiedAt?: string | null }
-interface BackendCreatorCampaignEarnings { campaignId: string; campaignTitle: string; currencyCode: string; views: number; accruedMinor: number; capMinor: number | null; paused: boolean }
+interface BackendCreatorCampaignEarnings {
+  campaignId: string; campaignTitle: string; currencyCode: string; views: number; accruedMinor: number; capMinor: number | null; paused: boolean;
+  /** Missing from servers older than counted views. */
+  countedViews?: number; final?: boolean; finalAt?: string | null;
+}
+interface BackendPostCountedViews {
+  platform: string; views: number; countedViews: number;
+  exclusions: { reason: 'PAID_VIEWS' | 'REPEAT_VIEWERS'; views: number }[];
+  capturedAt: string; freezesAt: string | null; frozenAt: string | null; nextReadAt: string | null;
+}
 
 const ZERO_USD: Money = { minorUnits: 0, currency: 'USD' };
 
@@ -590,6 +618,7 @@ export function createBackendApi(baseUrl: string, channel: SessionChannel = APP_
         platform: postPlatform(item.platform),
         url: item.url ?? undefined,
         views: item.views,
+        countedViews: item.countedViews ?? item.views,
         likes: item.likes,
         comments: item.comments,
         shares: item.shares,
@@ -624,10 +653,34 @@ export function createBackendApi(baseUrl: string, channel: SessionChannel = APP_
         request<BackendSubmission[]>('GET', '/me/submissions'),
         request<BackendCreatorCampaignEarnings[]>('GET', '/me/campaign-earnings'),
       ]);
-      return submissions.map((submission) => withCreatorEarnings(mapSubmission(submission), earnings));
+      return submissions.map((submission) => {
+        const mine = withCreatorEarnings(mapSubmission(submission), earnings);
+        const campaign = submission.campaign;
+        return {
+          ...mine,
+          campaignTitle: campaign?.title ?? mine.campaignTitle,
+          brandName: campaign?.organization?.name ?? mine.brandName,
+        };
+      });
     },
-    async submitParticipation({ campaignId, acceptedTerms, ...content }) { return { ...mapSubmission(await request<BackendSubmission>('POST', `/campaigns/${campaignId}/submissions`, { ...toContentBody(content), acceptedTerms })), campaignTitle: 'Campaign', brandName: 'Brand', cap: ZERO_USD, capReached: false }; },
-    async resubmitSubmission({ submissionId, ...content }) { return { ...mapSubmission(await request<BackendSubmission>('POST', `/submissions/${submissionId}/revisions`, toContentBody(content))), campaignTitle: 'Campaign', brandName: 'Brand', cap: ZERO_USD, capReached: false }; },
+    async getMyCountedViews(campaignId) {
+      const posts = await request<BackendPostCountedViews[]>('GET', `/me/campaigns/${campaignId}/counted-views`);
+      return posts.map((post): PostCountedViews => ({
+        platform: postPlatform(post.platform),
+        views: post.views,
+        countedViews: post.countedViews,
+        exclusions: post.exclusions.map((item) => ({
+          reason: item.reason === 'PAID_VIEWS' ? 'paid_views' : 'repeat_viewers',
+          views: item.views,
+        })),
+        capturedAt: post.capturedAt,
+        freezesAt: post.freezesAt ?? undefined,
+        frozenAt: post.frozenAt ?? undefined,
+        nextReadAt: post.nextReadAt ?? undefined,
+      }));
+    },
+    async submitParticipation({ campaignId, acceptedTerms, ...content }) { return { ...mapSubmission(await request<BackendSubmission>('POST', `/campaigns/${campaignId}/submissions`, { ...toContentBody(content), acceptedTerms })), campaignTitle: 'Campaign', brandName: 'Brand', cap: ZERO_USD, capReached: false, earningsFinal: false }; },
+    async resubmitSubmission({ submissionId, ...content }) { return { ...mapSubmission(await request<BackendSubmission>('POST', `/submissions/${submissionId}/revisions`, toContentBody(content))), campaignTitle: 'Campaign', brandName: 'Brand', cap: ZERO_USD, capReached: false, earningsFinal: false }; },
     async startVideoUpload({ contentType, size }) { return request<VideoUploadTicket>('POST', '/media/uploads/videos', { contentType, size }); },
     async completeVideoUpload(uploadId) { return request<UploadedVideo>('POST', `/media/uploads/videos/${uploadId}/complete`); },
     async updateCampaign({ campaignId, title, brief, goals, audience, contentRules, hashtags, mentions, endDate, localOnly }) {
@@ -874,6 +927,57 @@ export function createBackendApi(baseUrl: string, channel: SessionChannel = APP_
     async getAdminCategories() { return request<AdminCategory[]>('GET', '/admin/categories'); },
     async getPlatformSettings() { return request<PlatformSettings>('GET', '/admin/settings/platform'); },
     async updatePlatformSettings(input) { return request<PlatformSettings>('PUT', '/admin/settings/platform', input); },
+    // Open API (Settings → API).
+    openApiDocsUrl() { return `${root.replace(/\/v1$/, '')}/public/v1/docs`; },
+    async getApiAccess() { return request<ApiAccessOverview>('GET', `/organizations/${await currentOrganizationId()}/api-access`); },
+    async getApiKeys() { return request<ApiKeyItem[]>('GET', `/organizations/${await currentOrganizationId()}/api-keys`); },
+    async createApiKey({ name, scopes }) {
+      return request<CreatedApiKey>('POST', `/organizations/${await currentOrganizationId()}/api-keys`, { name: name.trim(), scopes });
+    },
+    async revokeApiKey(apiKeyId) { await request('DELETE', `/organizations/${await currentOrganizationId()}/api-keys/${apiKeyId}`); },
+    async getWebhookEndpoints() { return request<WebhookEndpoint[]>('GET', `/organizations/${await currentOrganizationId()}/webhooks`); },
+    async createWebhookEndpoint({ url, description, events }) {
+      return request<WebhookEndpointWithSecret>('POST', `/organizations/${await currentOrganizationId()}/webhooks`, {
+        url: url.trim(), description: description?.trim() || undefined, events,
+      });
+    },
+    async updateWebhookEndpoint({ endpointId, ...change }) {
+      return request<WebhookEndpoint>('PATCH', `/organizations/${await currentOrganizationId()}/webhooks/${endpointId}`, change);
+    },
+    async deleteWebhookEndpoint(endpointId) { await request('DELETE', `/organizations/${await currentOrganizationId()}/webhooks/${endpointId}`); },
+    async rotateWebhookSecret(endpointId) {
+      return request<WebhookEndpointWithSecret>('POST', `/organizations/${await currentOrganizationId()}/webhooks/${endpointId}/rotate-secret`);
+    },
+    async sendWebhookTest(endpointId) { await request('POST', `/organizations/${await currentOrganizationId()}/webhooks/${endpointId}/test`); },
+    async getWebhookDeliveries({ endpointId, status, page }) {
+      const params = new URLSearchParams();
+      if (endpointId) params.set('endpointId', endpointId);
+      if (status) params.set('status', status);
+      if (page) params.set('page', String(page));
+      const query = params.toString();
+      return request<OpenApiPage<WebhookDelivery>>('GET', `/organizations/${await currentOrganizationId()}/webhooks/deliveries${query ? `?${query}` : ''}`);
+    },
+    async retryWebhookDelivery(deliveryId) {
+      await request('POST', `/organizations/${await currentOrganizationId()}/webhooks/deliveries/${deliveryId}/retry`);
+    },
+    async getAdminApiKeys({ status, search, page }) {
+      const params = new URLSearchParams();
+      if (status) params.set('status', status);
+      if (search?.trim()) params.set('search', search.trim());
+      if (page) params.set('page', String(page));
+      const query = params.toString();
+      return request<OpenApiPage<AdminApiKey>>('GET', `/admin/api-keys${query ? `?${query}` : ''}`);
+    },
+    async getAdminApiKeyRequests(apiKeyId, page = 1) {
+      return request<OpenApiPage<ApiRequestLogEntry>>('GET', `/admin/api-keys/${apiKeyId}/requests?page=${page}`);
+    },
+    async revokeAdminApiKey(apiKeyId) { await request('POST', `/admin/api-keys/${apiKeyId}/revoke`); },
+    async getOrganizationApiAccess(organizationId) {
+      return request<OrganizationApiAccess>('GET', `/admin/organizations/${organizationId}/api-access`);
+    },
+    async setOrganizationApiAccess({ organizationId, ...change }) {
+      return request<OrganizationApiAccess>('PUT', `/admin/organizations/${organizationId}/api-access`, change);
+    },
     async getFeeOverrides() { return request<FeeOverride[]>('GET', '/admin/settings/fee-overrides'); },
     async setFeeOverride({ organizationId, cashFeeBps, reason }) {
       await request('PUT', `/admin/settings/fee-overrides/${organizationId}`, { cashFeeBps, reason });
@@ -972,7 +1076,7 @@ function mapCampaign(value: BackendCampaign, brandName: string): Campaign {
     distanceKm: value.distanceKm ?? undefined,
     localOnly: value.localOnly ?? false,
     title: value.title,
-    brandName,
+    brandName: value.organization?.name ?? brandName,
     platform: platform(value.platform),
     platforms: (value.platforms?.length ? value.platforms : [value.platform]).map(platform),
     contentType: value.contentType === 'CLIPPING' ? 'clipping' : 'ugc',
@@ -1079,7 +1183,14 @@ function mapParticipants(value: BackendParticipants): CampaignParticipants {
   };
 }
 
-interface BackendCampaignEarnings { currencyCode: string; creators: { creatorUserId: string; views: number; accruedMinor: number; paused: boolean; risk: string }[] }
+interface BackendCampaignEarnings {
+  currencyCode: string;
+  creators: {
+    creatorUserId: string; views: number; accruedMinor: number; paused: boolean; risk: string;
+    /** Missing from servers older than counted views. */
+    countedViews?: number; riskScore?: number; riskSignals?: string[];
+  }[];
+}
 interface BackendTrackingResult {
   results: {
     platform?: string | null;
@@ -1095,6 +1206,9 @@ function withCreatorEarnings(submission: Submission, earnings: BackendCreatorCam
   return {
     ...submission,
     views: entry?.views ?? 0,
+    countedViews: entry?.countedViews ?? entry?.views ?? 0,
+    earningsFinal: entry?.final ?? false,
+    earningsFinalAt: entry?.finalAt ?? undefined,
     earning: { minorUnits: accrued, currency },
     campaignTitle: entry?.campaignTitle ?? 'Campaign',
     brandName: 'Brand',
@@ -1107,7 +1221,16 @@ function withCreatorEarnings(submission: Submission, earnings: BackendCreatorCam
 function withEarnings(submission: Submission, creatorUserId: string, earnings: BackendCampaignEarnings): Submission {
   const entry = earnings.creators.find((creator) => creator.creatorUserId === creatorUserId);
   if (!entry) return submission;
-  return { ...submission, views: entry.views, earning: { minorUnits: entry.accruedMinor, currency: earnings.currencyCode }, earningsPaused: entry.paused, risk: entry.risk.toLowerCase() as Submission['risk'] };
+  return {
+    ...submission,
+    views: entry.views,
+    countedViews: entry.countedViews ?? entry.views,
+    earning: { minorUnits: entry.accruedMinor, currency: earnings.currencyCode },
+    earningsPaused: entry.paused,
+    risk: entry.risk.toLowerCase() as Submission['risk'],
+    riskScore: entry.riskScore,
+    riskSignals: entry.riskSignals as ViewRiskSignal[] | undefined,
+  };
 }
 
 /**
@@ -1165,6 +1288,7 @@ function mapPayoutPreview(data: BackendPayoutPreview): PayoutPreview {
         platform: postPlatform(item.platform),
         url: item.url ?? undefined,
         views: item.views,
+        countedViews: item.countedViews ?? item.views,
         source:
           item.source === 'LIVE'
             ? 'live'
@@ -1178,6 +1302,7 @@ function mapPayoutPreview(data: BackendPayoutPreview): PayoutPreview {
       }),
     ),
     totalViews: data.totalViews,
+    totalCountedViews: data.totalCountedViews ?? data.totalViews,
     quote: {
       rewardType: quote.rewardType === 'FIXED_PER_ITEM' ? 'fixed' : 'per_view',
       reward: money(quote.rewardMinor),
@@ -1307,6 +1432,10 @@ interface BackendCreatorInvitation {
 interface BackendFraudCase {
   id: string; campaignId: string; campaignTitle: string; creatorUserId: string; creatorName: string;
   level: string; status: string; note: string | null; createdAt: string;
+  /** Null when Zeyoo opened the case on its own from a high view-risk score. */
+  createdByUserId?: string | null;
+  /** The view-risk rules behind an automatic case. */
+  signals?: string[];
 }
 interface BackendReport {
   campaignId: string; title: string; currencyCode: string; budgetMinor: number; fundedMinor: number;
@@ -1362,6 +1491,8 @@ function mapFraudCase(value: BackendFraudCase): FraudCase {
     level: value.level.toLowerCase() as FraudCase['level'],
     status: FRAUD_STATUS[value.status] ?? 'open',
     note: value.note ?? undefined,
+    automatic: value.createdByUserId === null,
+    signals: (value.signals ?? []) as ViewRiskSignal[],
     createdAt: value.createdAt,
   };
 }

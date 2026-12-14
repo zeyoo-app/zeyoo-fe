@@ -65,6 +65,7 @@ import {
 } from "../submissions/hooks";
 import { tr } from "@/shared/i18n";
 import { BrandPlacesSection } from "../nearby/BrandPlacesSection";
+import { automaticReviewReason } from "@/shared/views/countedViews";
 import { useBrandBilling } from "../earnings/hooks";
 import { ParticipantsSection } from "../perks/ParticipantsSection";
 import { BrandOutreachSection } from "../outreach/BrandOutreachSection";
@@ -530,7 +531,11 @@ function EarningsReviews({
             <p className="text-sm text-text-muted">
               {CASE_STATUS[item.status].label}. {CASE_STATUS[item.status].hint}
             </p>
-            {item.note ? (
+            {item.automatic ? (
+              automaticReviewReason(item.signals) ? (
+                <p className="text-xs text-text-muted">{automaticReviewReason(item.signals)}</p>
+              ) : null
+            ) : item.note ? (
               <p className="text-xs text-text-muted">
                 {tr("Your note: {note}", { note: item.note })}
               </p>
@@ -584,10 +589,12 @@ function SubmissionRow({
       : platforms;
   const attention =
     submission.status === "approved" && submission.earningsPaused
-      ? "Earnings paused"
+      ? tr("Earnings paused")
       : submission.status === "approved" &&
           (submission.risk === "high" || submission.risk === "medium")
-        ? "Unusual engagement"
+        ? submission.riskScore !== undefined
+          ? tr("Unusual views · risk {score}/100", { score: submission.riskScore })
+          : tr("Unusual engagement")
         : null;
 
   return (
@@ -605,9 +612,9 @@ function SubmissionRow({
           </p>
           <p className="mt-1 text-xs text-text-tertiary">
             <span className="font-numeric text-sm text-text">
-              {formatCount(submission.views)}
+              {formatCount(submission.countedViews ?? submission.views)}
             </span>{" "}
-            {tr("views ·")}{" "}
+            {tr("counted views ·")}{" "}
             <span className="font-numeric text-sm text-text">
               {formatMoney(submission.earning)}
             </span>
