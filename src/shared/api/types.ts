@@ -776,6 +776,8 @@ export interface FraudCase {
   note?: string;
   /** Zeyoo opened it on its own from a high view-risk score, not a brand member. */
   automatic?: boolean;
+  /** For an automatic case: the view-risk rules behind it, to explain it in the reader's language. */
+  signals?: ViewRiskSignal[];
   createdAt: string;
 }
 

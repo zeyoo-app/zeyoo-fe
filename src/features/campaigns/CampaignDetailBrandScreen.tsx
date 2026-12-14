@@ -64,6 +64,7 @@ import {
   useCampaignSubmissions,
 } from "../submissions/hooks";
 import { tr } from "@/shared/i18n";
+import { automaticReviewReason } from "@/shared/views/countedViews";
 import { useBrandBilling } from "../earnings/hooks";
 import { ParticipantsSection } from "../perks/ParticipantsSection";
 import { useSubscribeAndPublish } from "../perks/hooks";
@@ -517,11 +518,13 @@ function EarningsReviews({
             <p className="text-sm text-text-muted">
               {CASE_STATUS[item.status].label}. {CASE_STATUS[item.status].hint}
             </p>
-            {item.note ? (
+            {item.automatic ? (
+              automaticReviewReason(item.signals) ? (
+                <p className="text-xs text-text-muted">{automaticReviewReason(item.signals)}</p>
+              ) : null
+            ) : item.note ? (
               <p className="text-xs text-text-muted">
-                {item.automatic
-                  ? tr("Zeyoo's note: {note}", { note: item.note })
-                  : tr("Your note: {note}", { note: item.note })}
+                {tr("Your note: {note}", { note: item.note })}
               </p>
             ) : null}
             {item.status === "open" ? (

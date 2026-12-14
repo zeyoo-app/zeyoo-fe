@@ -1199,6 +1199,8 @@ interface BackendFraudCase {
   level: string; status: string; note: string | null; createdAt: string;
   /** Null when Zeyoo opened the case on its own from a high view-risk score. */
   createdByUserId?: string | null;
+  /** The view-risk rules behind an automatic case. */
+  signals?: string[];
 }
 interface BackendReport {
   campaignId: string; title: string; currencyCode: string; budgetMinor: number; fundedMinor: number;
@@ -1255,6 +1257,7 @@ function mapFraudCase(value: BackendFraudCase): FraudCase {
     status: FRAUD_STATUS[value.status] ?? 'open',
     note: value.note ?? undefined,
     automatic: value.createdByUserId === null,
+    signals: (value.signals ?? []) as ViewRiskSignal[],
     createdAt: value.createdAt,
   };
 }

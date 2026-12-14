@@ -43,9 +43,8 @@ export const ar: Record<string, string> = {
   'Risk {score}/100': 'الخطر {score}/100',
   'High risk': 'خطر مرتفع',
   'Medium risk': 'خطر متوسط',
-  "Zeyoo's note: {note}": 'ملاحظة Zeyoo: {note}',
+  'Why Zeyoo flagged it: {reasons}.': 'سبب تنبيه Zeyoo: {reasons}.',
   "Your note: {note}": 'ملاحظتك: {note}',
-  " Zeyoo's note: {note}": ' ملاحظة Zeyoo: {note}',
   'Earnings paused. Your views show signs of bots or bought views, so Zeyoo is reviewing this campaign and new views are not being added to your earnings. What you already earned is safe.':
     'الأرباح متوقفة. تظهر على مشاهداتك علامات حسابات وهمية أو مشاهدات مشتراة، لذلك تراجع Zeyoo هذه الحملة ولا تُضاف المشاهدات الجديدة إلى أرباحك. ما ربحته سابقًا محفوظ.',
 };

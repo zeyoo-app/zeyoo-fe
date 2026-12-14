@@ -22,7 +22,7 @@ import { useOpenDispute } from "@/shared/disputes/hooks";
 import { useMyFraudCases } from "@/shared/fraud/hooks";
 import { useMyApplications, useMyCountedViews, useMySubmissions } from "./hooks";
 import { tr } from "@/shared/i18n";
-import { exclusionLabel } from "@/shared/views/countedViews";
+import { automaticReviewReason, exclusionLabel } from "@/shared/views/countedViews";
 import { useMyParticipations } from "../perks/hooks";
 import { formatClock, formatDay } from "../perks/ui";
 import { platformLabel } from "@/shared/format/platform";
@@ -175,11 +175,13 @@ function SubmissionRow({
                 ? "Earnings paused. Your views show signs of bots or bought views, so Zeyoo is reviewing this campaign and new views are not being added to your earnings. What you already earned is safe."
                 : "Earnings paused. The brand has this campaign under review, so new views are not being added to your earnings. What you already earned is safe.",
             )}
-            {openReview?.note
-              ? openReview.automatic
-                ? tr(" Zeyoo's note: {note}", { note: openReview.note })
-                : tr(" Brand's note: {note}", { note: openReview.note })
-              : ""}
+            {openReview?.automatic
+              ? automaticReviewReason(openReview.signals)
+                ? ` ${automaticReviewReason(openReview.signals)}`
+                : ""
+              : openReview?.note
+                ? tr(" Brand's note: {note}", { note: openReview.note })
+                : ""}
           </p>
           {openReview ? (
             <Button

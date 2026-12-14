@@ -47,3 +47,14 @@ export function riskWarning(
       : tr('Check the posts before approving or paying more.');
   return reasons ? `${head}: ${reasons}. ${tail}` : `${head}. ${tail}`;
 }
+
+/**
+ * Why Zeyoo opened a review on its own, from the rules behind it, in the reader's
+ * language. Null when there are no rules to name.
+ */
+export function automaticReviewReason(signals: ViewRiskSignal[] | undefined): string | null {
+  if (!signals || signals.length === 0) return null;
+  return tr('Why Zeyoo flagged it: {reasons}.', {
+    reasons: signals.map(riskSignalLabel).join(' · '),
+  });
+}
