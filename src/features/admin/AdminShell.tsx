@@ -15,6 +15,7 @@ import {
   ListChecks,
   LogOut,
   Megaphone,
+  MessagesSquare,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
@@ -91,6 +92,12 @@ const ADMIN_NAV: AdminNavSection[] = [
         area: "trust",
         label: "API keys",
         icon: KeyRound,
+      },
+      {
+        href: "/admin/outreach",
+        area: "trust",
+        label: "Outreach",
+        icon: MessagesSquare,
       },
       {
         href: "/admin/verifications",

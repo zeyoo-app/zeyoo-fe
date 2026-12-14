@@ -138,6 +138,13 @@ export function BrandProfileScreen() {
               ) : null}
               <Divider />
               <ListRow
+                title={tr("Single sign-on")}
+                subtitle={tr("Sign in with your company account")}
+                leading={<RowIcon icon={KeyRound} />}
+                onPress={() => router.push("/brand/sso")}
+              />
+              <Divider />
+              <ListRow
                 title={tr("Settings")}
                 subtitle={tr("Appearance and language")}
                 leading={<RowIcon icon={Settings} />}
