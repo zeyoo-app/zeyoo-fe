@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import {
   AsyncContent,
@@ -12,15 +12,18 @@ import {
   SegmentedToggle,
   StatCard,
 } from "@/design-system";
-import type { LedgerEntry, WalletSummary } from "@/shared/api";
+import type { LedgerEntry, Money, WalletSummary, WithdrawalSpeed } from "@/shared/api";
 import { formatMoney } from "@/shared/money/money";
 
 import {
   useConnectPayout,
+  useKycStatus,
   useLedger,
   useRequestWithdrawal,
   useWallet,
+  useWithdrawalQuote,
 } from "./hooks";
+import { KycTierCard } from "./KycTierCard";
 import { tr } from "@/shared/i18n";
 import { PerksWallet } from "../perks/PerksWallet";
 
@@ -66,6 +69,7 @@ function CashWallet() {
       >
         {(wallet) => <WalletBody wallet={wallet} />}
       </AsyncContent>
+      <KycTierCard />
 
       <h2 className="mb-3 mt-8 font-display text-lg font-semibold text-text">
         {tr("Earnings history")}
@@ -89,9 +93,9 @@ function CashWallet() {
 
 function WalletBody({ wallet }: { wallet: WalletSummary }) {
   const connect = useConnectPayout();
-  const withdraw = useRequestWithdrawal();
+  const kyc = useKycStatus();
   const [open, setOpen] = useState(false);
-  const [amount, setAmount] = useState("");
+  const canWithdraw = kyc.data?.canWithdraw ?? false;
 
   return (
     <>
@@ -129,7 +133,7 @@ function WalletBody({ wallet }: { wallet: WalletSummary }) {
         {wallet.payoutConnected ? (
           <Button
             fullWidth={false}
-            disabled={wallet.available.minorUnits <= 0}
+            disabled={wallet.available.minorUnits <= 0 || !canWithdraw}
             onClick={() => setOpen(true)}
           >
             {tr("Withdraw")}
@@ -159,34 +163,114 @@ function WalletBody({ wallet }: { wallet: WalletSummary }) {
         onClose={() => setOpen(false)}
         title={tr("Withdraw to bank")}
       >
-        <p className="text-sm text-text-muted">
-          {tr("Available: {available}", {
-            available: formatMoney(wallet.available),
-          })}
-        </p>
-        <Field
-          label={tr("Amount ($)")}
-          inputMode="decimal"
-          value={amount}
-          onChange={(event) => setAmount(event.target.value)}
-        />
-        <Button
-          loading={withdraw.isPending}
-          disabled={!Number.parseFloat(amount)}
-          onClick={() => {
-            const minorUnits = Math.round(
-              Number.parseFloat(amount) * MINOR_UNITS_PER_MAJOR,
-            );
-            withdraw.mutate(
-              { amount: { minorUnits, currency: wallet.available.currency } },
-              { onSuccess: () => setOpen(false) },
-            );
-          }}
-        >
-          {tr("Confirm withdrawal")}
-        </Button>
+        {open ? (
+          <WithdrawForm
+            wallet={wallet}
+            instantAllowed={kyc.data?.instantAllowed ?? false}
+            onDone={() => setOpen(false)}
+          />
+        ) : null}
       </Modal>
     </>
+  );
+}
+
+/** Waits for typing to pause before the amount is sent for a quote. */
+function useDebounced<T>(value: T, delayMs = 400): T {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(value), delayMs);
+    return () => clearTimeout(timer);
+  }, [value, delayMs]);
+  return settled;
+}
+
+function WithdrawForm({
+  wallet,
+  instantAllowed,
+  onDone,
+}: {
+  wallet: WalletSummary;
+  instantAllowed: boolean;
+  onDone: () => void;
+}) {
+  const withdraw = useRequestWithdrawal();
+  const [amount, setAmount] = useState("");
+  const [speed, setSpeed] = useState<WithdrawalSpeed>("STANDARD");
+  const currency = wallet.available.currency;
+  const parsed = Number.parseFloat(amount);
+  const minorUnits = Number.isFinite(parsed) ? Math.round(parsed * MINOR_UNITS_PER_MAJOR) : 0;
+  const debounced = useDebounced(minorUnits);
+  const money: Money | null = debounced > 0 ? { minorUnits: debounced, currency } : null;
+  const quote = useWithdrawalQuote(money, speed);
+  const settled = debounced === minorUnits && quote.isSuccess;
+
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-sm text-text-muted">
+        {tr("Available: {available}", {
+          available: formatMoney(wallet.available),
+        })}
+      </p>
+      <Field
+        label={tr("Amount ({currency})", { currency })}
+        inputMode="decimal"
+        value={amount}
+        onChange={(event) => setAmount(event.target.value)}
+      />
+      {instantAllowed ? (
+        <SegmentedToggle
+          ariaLabel={tr("Withdrawal speed")}
+          value={speed}
+          onChange={setSpeed}
+          options={[
+            { value: "STANDARD", label: tr("Standard (free)") },
+            { value: "INSTANT", label: tr("Instant (fee)") },
+          ]}
+        />
+      ) : null}
+      <p className="text-xs text-text-muted">
+        {speed === "INSTANT"
+          ? tr("Sent as soon as possible. Clearing earnings and account reviews still apply.")
+          : tr("Reviewed by our team, usually within a few working days.")}
+      </p>
+      {quote.isError ? (
+        <p className="text-sm text-danger">
+          {quote.error instanceof Error ? quote.error.message : tr("This amount cannot be withdrawn.")}
+        </p>
+      ) : null}
+      {quote.data && settled ? (
+        <Card className="flex flex-col gap-1 p-3 text-sm">
+          <div className="flex justify-between">
+            <span className="text-text-muted">{tr("Fee")}</span>
+            <span className="font-numeric text-text">{formatMoney(quote.data.fee)}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-text-muted">{tr("You receive")}</span>
+            <span className="font-numeric font-semibold text-text">{formatMoney(quote.data.net)}</span>
+          </div>
+        </Card>
+      ) : null}
+      {withdraw.error ? (
+        <p className="text-sm text-danger">
+          {withdraw.error instanceof Error ? withdraw.error.message : tr("Could not request the withdrawal.")}
+        </p>
+      ) : null}
+      <Button
+        loading={withdraw.isPending}
+        disabled={!settled}
+        onClick={() =>
+          withdraw.mutate(
+            { amount: { minorUnits, currency }, speed },
+            { onSuccess: onDone },
+          )
+        }
+      >
+        {speed === "INSTANT" && quote.data
+          ? tr("Confirm and pay {fee} fee", { fee: formatMoney(quote.data.fee) })
+          : tr("Confirm withdrawal")}
+      </Button>
+    </div>
   );
 }
 

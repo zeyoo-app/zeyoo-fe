@@ -23,6 +23,7 @@ import {
 import { useAdminUserDetail, useSetUserSuspended } from "./hooks";
 import { USER_STATUS_TONE, USER_TYPE_LABEL } from "./AdminUsersScreen";
 import { tr } from "@/shared/i18n";
+import { AdminCreatorKycSection } from "./AdminCreatorKycSection";
 
 const VERIFICATION: Record<
   NonNullable<AdminUserDetail["creator"]>["verificationStatus"],
@@ -161,6 +162,7 @@ export function AdminUserDetailScreen({ userId }: { userId: string }) {
               </Card>
 
               {creator ? <CreatorSections creator={creator} /> : null}
+              {creator ? <AdminCreatorKycSection userId={user.id} /> : null}
 
               {detail.organizations.length > 0 ? (
                 <Section title={tr("Organizations")}>
