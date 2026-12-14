@@ -171,6 +171,8 @@ interface BackendSubmission {
   creator?: { displayName: string; username: string; avatarUrl: string | null } | null;
   accountVerified?: boolean;
   verifiedPlatforms?: string[];
+  /** Only on the creator's own list (/me/submissions). */
+  campaign?: { title: string; organization?: { name: string } | null } | null;
 }
 interface BackendRevision {
   id?: string; contentType: string; contentUrl: string; note?: string | null; createdAt?: string;
@@ -622,7 +624,15 @@ export function createBackendApi(baseUrl: string, channel: SessionChannel = APP_
         request<BackendSubmission[]>('GET', '/me/submissions'),
         request<BackendCreatorCampaignEarnings[]>('GET', '/me/campaign-earnings'),
       ]);
-      return submissions.map((submission) => withCreatorEarnings(mapSubmission(submission), earnings));
+      return submissions.map((submission) => {
+        const mine = withCreatorEarnings(mapSubmission(submission), earnings);
+        const campaign = submission.campaign;
+        return {
+          ...mine,
+          campaignTitle: campaign?.title ?? mine.campaignTitle,
+          brandName: campaign?.organization?.name ?? mine.brandName,
+        };
+      });
     },
     async getMyCountedViews(campaignId) {
       const posts = await request<BackendPostCountedViews[]>('GET', `/me/campaigns/${campaignId}/counted-views`);
@@ -1036,7 +1046,7 @@ function mapCampaign(value: BackendCampaign, brandName: string): Campaign {
     store: value.store ?? undefined,
     distanceKm: value.distanceKm ?? undefined,
     title: value.title,
-    brandName,
+    brandName: value.organization?.name ?? brandName,
     platform: platform(value.platform),
     platforms: (value.platforms?.length ? value.platforms : [value.platform]).map(platform),
     contentType: value.contentType === 'CLIPPING' ? 'clipping' : 'ugc',

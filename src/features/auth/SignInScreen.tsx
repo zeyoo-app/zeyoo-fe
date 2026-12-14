@@ -144,29 +144,45 @@ export function SignInScreen() {
 
           <OrDivider label="or" />
 
-          {isPhone ? (
-            <PhoneInput
-              value={phone}
-              onChange={setPhone}
-              error={identifierError}
-            />
-          ) : (
-            <Field
-              label={tr("Email")}
-              type="email"
-              autoComplete="email"
-              placeholder="you@email.com"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              error={identifierError ?? undefined}
-            />
-          )}
-
-          <Button
-            loading={isPending || redirecting}
-            disabled={!canContinue || isPending || redirecting || remaining > 0}
-            onClick={submitIdentifier}
+          {/* A real form, so pressing Enter in the field sends the code. */}
+          <form
+            className="contents"
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (canContinue && !isPending && !redirecting && remaining <= 0) {
+                void submitIdentifier();
+              }
+            }}
           >
+            {isPhone ? (
+              <PhoneInput
+                value={phone}
+                onChange={setPhone}
+                error={identifierError}
+              />
+            ) : (
+              <Field
+                label={tr("Email")}
+                type="email"
+                autoComplete="email"
+                placeholder="you@email.com"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                error={identifierError ?? undefined}
+              />
+            )}
+
+            <Button
+              type="submit"
+              loading={isPending || redirecting}
+              disabled={
+                !canContinue || isPending || redirecting || remaining > 0
+              }
+            >
+              {tr("Continue")}
+            </Button>
+          </form>
             {tr("Continue")}
           </Button>
           <Link
