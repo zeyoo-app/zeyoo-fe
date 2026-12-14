@@ -2,15 +2,16 @@
 
 import { useState } from "react";
 
-import { AsyncContent, Switch } from "@/design-system";
+import { AsyncContent, Button, Modal, Switch } from "@/design-system";
 import type { AdminOrganization } from "@/shared/api";
 
 import { AdminPageHeader, DataTable, Pager, type Column } from "./DataTable";
 import { formatDate, formatTotals } from "./format";
+import { useOrganizationApiAccess, useSetOrganizationApiAccess } from "./apiHooks";
 import { useAdminOrganizations, useSetOrganizationSso } from "./hooks";
 import { tr } from "@/shared/i18n";
 
-const COLUMNS: Column<AdminOrganization>[] = [
+const BASE_COLUMNS: Column<AdminOrganization>[] = [
   {
     header: "Organization",
     cell: (org) => (
@@ -54,6 +55,18 @@ function SsoSwitch({ org }: { org: AdminOrganization }) {
 export function AdminOrganizationsScreen() {
   const [page, setPage] = useState(1);
   const query = useAdminOrganizations(page);
+  const [apiFor, setApiFor] = useState<AdminOrganization | null>(null);
+  const columns: Column<AdminOrganization>[] = [
+    ...BASE_COLUMNS,
+    {
+      header: tr("Open API"),
+      cell: (org) => (
+        <Button size="sm" variant="secondary" fullWidth={false} onClick={() => setApiFor(org)}>
+          {tr("Access")}
+        </Button>
+      ),
+    },
+  ];
   return (
     <>
       <AdminPageHeader
@@ -70,7 +83,7 @@ export function AdminOrganizationsScreen() {
         {(result) => (
           <>
             <DataTable
-              columns={COLUMNS}
+              columns={columns}
               rows={result.items}
               rowKey={(org) => org.id}
               emptyTitle={tr("No organizations yet")}
@@ -84,6 +97,86 @@ export function AdminOrganizationsScreen() {
           </>
         )}
       </AsyncContent>
+      {apiFor ? (
+        <ApiAccessModal organization={apiFor} onClose={() => setApiFor(null)} />
+      ) : null}
     </>
+  );
+}
+
+/** The two staff-only Open API switches for one organization. */
+function ApiAccessModal({
+  organization,
+  onClose,
+}: {
+  organization: AdminOrganization;
+  onClose: () => void;
+}) {
+  const access = useOrganizationApiAccess(organization.id);
+  const update = useSetOrganizationApiAccess();
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={tr("Open API for {name}", { name: organization.name })}
+    >
+      <AsyncContent
+        isLoading={access.isLoading}
+        isError={access.isError}
+        data={access.data}
+      >
+        {(data) => (
+          <div className="flex flex-col gap-4">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-sm font-medium text-text">
+                  {tr("API write access")}
+                </p>
+                <p className="text-xs text-text-muted">
+                  {tr(
+                    "Lets the organization's keys create and edit draft campaigns and review submissions. Read access is always on.",
+                  )}
+                </p>
+              </div>
+              <Switch
+                checked={data.writeAccess}
+                label={tr("API write access")}
+                onChange={(checked) =>
+                  update.mutate({
+                    organizationId: organization.id,
+                    writeAccess: checked,
+                  })
+                }
+              />
+            </div>
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-sm font-medium text-text">
+                  {tr("Enterprise limits")}
+                </p>
+                <p className="text-xs text-text-muted">
+                  {tr("600 requests a minute per key instead of {count}.", {
+                    count: 60,
+                  })}
+                </p>
+              </div>
+              <Switch
+                checked={data.enterpriseLimits}
+                label={tr("Enterprise limits")}
+                onChange={(checked) =>
+                  update.mutate({
+                    organizationId: organization.id,
+                    enterpriseLimits: checked,
+                  })
+                }
+              />
+            </div>
+            {update.error ? (
+              <p className="text-xs text-danger">{update.error.message}</p>
+            ) : null}
+          </div>
+        )}
+      </AsyncContent>
+    </Modal>
   );
 }
