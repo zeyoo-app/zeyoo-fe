@@ -1,12 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { KeyRound,
+import {
   Bell,
   Building2,
   CreditCard,
   Crown,
   FileText,
+  KeyRound,
   LifeBuoy,
   Settings,
   Users,
@@ -121,6 +122,20 @@ export function BrandProfileScreen() {
                 leading={<RowIcon icon={Users} />}
                 onPress={() => router.push("/brand/team")}
               />
+              {data.teamMembers.some(
+                (member) =>
+                  member.userId === session?.userId && member.role === "Owner",
+              ) ? (
+                <>
+                  <Divider />
+                  <ListRow
+                    title={tr("API & webhooks")}
+                    subtitle={tr("Keys for your own tools, and event webhooks")}
+                    leading={<RowIcon icon={KeyRound} />}
+                    onPress={() => router.push("/brand/api")}
+                  />
+                </>
+              ) : null}
               <Divider />
               <ListRow
                 title={tr("Single sign-on")}

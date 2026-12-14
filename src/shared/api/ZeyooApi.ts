@@ -11,6 +11,21 @@ import type {
 import type { Money } from '../money/money';
 import type { OrganizationSso, SaveSsoConnectionInput, SsoDiscovery, SsoOrgRole } from './ssoTypes';
 import type {
+  AdminApiKey,
+  ApiAccessOverview,
+  ApiKeyItem,
+  ApiRequestLogEntry,
+  ApiScopeName,
+  CreatedApiKey,
+  OpenApiPage,
+  OrganizationApiAccess,
+  WebhookDelivery,
+  WebhookDeliveryStatus,
+  WebhookEndpoint,
+  WebhookEndpointWithSecret,
+  WebhookEventName,
+} from './openApiTypes';
+import type {
   CampaignParticipants,
   CreatePerkCampaignInput,
   DiscoverOptions,
@@ -377,6 +392,49 @@ export interface ZeyooApi {
   decideDispute(input: DecideDisputeInput): Promise<Dispute>;
   getAdminFraudCases(status?: FraudCase['status']): Promise<FraudCase[]>;
   adminCloseFraudCase(input: { caseId: string; action: 'confirm' | 'clear' }): Promise<FraudCase>;
+
+  // Open API (Settings → API). Owners only; the organization is the signed-in brand's.
+  /** Where the public Open API reference is served. */
+  openApiDocsUrl(): string;
+  getApiAccess(): Promise<ApiAccessOverview>;
+  getApiKeys(): Promise<ApiKeyItem[]>;
+  createApiKey(input: { name: string; scopes: ApiScopeName[] }): Promise<CreatedApiKey>;
+  revokeApiKey(apiKeyId: string): Promise<void>;
+  getWebhookEndpoints(): Promise<WebhookEndpoint[]>;
+  createWebhookEndpoint(input: {
+    url: string;
+    description?: string;
+    events: WebhookEventName[];
+  }): Promise<WebhookEndpointWithSecret>;
+  updateWebhookEndpoint(input: {
+    endpointId: string;
+    url?: string;
+    events?: WebhookEventName[];
+    enabled?: boolean;
+  }): Promise<WebhookEndpoint>;
+  deleteWebhookEndpoint(endpointId: string): Promise<void>;
+  rotateWebhookSecret(endpointId: string): Promise<WebhookEndpointWithSecret>;
+  sendWebhookTest(endpointId: string): Promise<void>;
+  getWebhookDeliveries(query: {
+    endpointId?: string;
+    status?: WebhookDeliveryStatus;
+    page?: number;
+  }): Promise<OpenApiPage<WebhookDelivery>>;
+  retryWebhookDelivery(deliveryId: string): Promise<void>;
+  // Open API, back office.
+  getAdminApiKeys(query: {
+    status?: 'active' | 'revoked';
+    search?: string;
+    page?: number;
+  }): Promise<OpenApiPage<AdminApiKey>>;
+  getAdminApiKeyRequests(apiKeyId: string, page?: number): Promise<OpenApiPage<ApiRequestLogEntry>>;
+  revokeAdminApiKey(apiKeyId: string): Promise<void>;
+  getOrganizationApiAccess(organizationId: string): Promise<OrganizationApiAccess>;
+  setOrganizationApiAccess(input: {
+    organizationId: string;
+    writeAccess?: boolean;
+    enterpriseLimits?: boolean;
+  }): Promise<OrganizationApiAccess>;
 
   // AI assistants — streamed; resolves once the stream has ended.
   streamCampaignBrief(input: AiBriefRequest, options: AiStreamOptions<AiBriefDraft>): Promise<void>;
