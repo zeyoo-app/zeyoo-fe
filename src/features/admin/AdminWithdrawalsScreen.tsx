@@ -168,9 +168,21 @@ function OpenQueue({ withdrawals }: { withdrawals: AdminWithdrawal[] }) {
                 <p className="font-numeric text-xl text-text">
                   {formatMinor(withdrawal.amountMinor, withdrawal.currencyCode)}
                 </p>
-                <Badge tone={TONE[withdrawal.status]}>
-                  {LABEL[withdrawal.status]}
-                </Badge>
+                <div className="flex justify-end gap-1">
+                  {withdrawal.speed === "INSTANT" ? (
+                    <Badge tone="accent">{tr("Instant")}</Badge>
+                  ) : null}
+                  <Badge tone={TONE[withdrawal.status]}>
+                    {LABEL[withdrawal.status]}
+                  </Badge>
+                </div>
+                {withdrawal.feeAmountMinor ? (
+                  <p className="mt-1 text-xs text-text-muted">
+                    {tr("Fee {fee}", {
+                      fee: formatMinor(withdrawal.feeAmountMinor, withdrawal.currencyCode),
+                    })}
+                  </p>
+                ) : null}
               </div>
             </div>
             <p className="text-xs text-text-muted">
