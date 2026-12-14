@@ -32,15 +32,19 @@ export function useSignIn({ navigate = true, intent }: { navigate?: boolean; int
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [accountMissing, setAccountMissing] = useState(false);
+  // The person's company requires SSO: the screen offers "Sign in with SSO" instead.
+  const [ssoRequired, setSsoRequired] = useState(false);
 
   async function send(request: () => Promise<{ message: string }>, fallback: string): Promise<SendResult> {
     setIsPending(true);
     setError(null);
     setAccountMissing(false);
+    setSsoRequired(false);
     try {
       setNotice((await request()).message);
       return 'sent';
     } catch (cause) {
+      setSsoRequired(errorCodeOf(cause) === API_ERROR.ssoRequired);
       const missing = errorCodeOf(cause) === API_ERROR.accountNotFound;
       setAccountMissing(missing);
       setError(messageOf(cause, fallback));
@@ -61,6 +65,7 @@ export function useSignIn({ navigate = true, intent }: { navigate?: boolean; int
       return session;
     } catch (cause) {
       setAccountMissing(errorCodeOf(cause) === API_ERROR.accountNotFound);
+      setSsoRequired(errorCodeOf(cause) === API_ERROR.ssoRequired);
       setError(messageOf(cause, 'That code is invalid or has expired. Check it and try again.'));
       return null;
     } finally {
@@ -88,6 +93,7 @@ export function useSignIn({ navigate = true, intent }: { navigate?: boolean; int
     error,
     notice,
     accountMissing,
+    ssoRequired,
   };
 }
 
@@ -111,8 +117,12 @@ export function useOAuthSignIn() {
       const session = await api.oauthSignIn({ provider, idToken, role });
       persistSession(session);
       router.replace(routeAfterSignIn(session));
-    } catch {
-      setError(`Could not sign in with ${provider === 'apple' ? 'Apple' : 'Google'}. Please try again.`);
+    } catch (cause) {
+      setError(
+        errorCodeOf(cause) === API_ERROR.ssoRequired
+          ? messageOf(cause, 'Your company requires you to sign in with SSO.')
+          : `Could not sign in with ${provider === 'apple' ? 'Apple' : 'Google'}. Please try again.`,
+      );
     } finally {
       setPendingProvider(null);
     }

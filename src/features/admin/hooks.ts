@@ -37,6 +37,16 @@ export function useAdminOrganizations(page: number) {
   });
 }
 
+/** Switches enterprise SSO on or off for an organization (a paid feature, off by default). */
+export function useSetOrganizationSso() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { organizationId: string; enabled: boolean }) => api.setAdminOrganizationSso(input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: [...ROOT, 'organizations'] }),
+  });
+}
+
 export function useAdminCampaigns(query: { status?: AdminCampaignStatus; search?: string; page?: number }) {
   const api = useApi();
   return useQuery({

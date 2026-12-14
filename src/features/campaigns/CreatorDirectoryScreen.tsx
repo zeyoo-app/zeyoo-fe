@@ -37,6 +37,7 @@ import {
   useRevokeInvitation,
 } from "./hooks";
 import { tr } from "@/shared/i18n";
+import { BrandNoteField } from "../outreach/BrandNoteField";
 
 type PlatformFilter = "any" | SocialPlatform;
 
@@ -87,6 +88,7 @@ export function CreatorDirectoryScreen() {
   const campaign = liveCampaigns.find((item) => item.id === campaignId);
   const invitations = useCampaignInvitations(campaignId);
   const invite = useInviteCreator(campaignId);
+  const [inviting, setInviting] = useState<{ id: string; name: string } | null>(null);
   const revoke = useRevokeInvitation(campaignId);
 
   const invitationByCreator = useMemo(
@@ -231,7 +233,7 @@ export function CreatorDirectoryScreen() {
                         invite.isPending &&
                         invite.variables?.creatorId === creator.id
                       }
-                      onInvite={() => invite.mutate({ creatorId: creator.id })}
+                      onInvite={() => setInviting({ id: creator.id, name: creator.displayName })}
                     />
                   ))}
                 </Card>
@@ -241,14 +243,32 @@ export function CreatorDirectoryScreen() {
         </div>
       ) : null}
 
+      <CreatorInviteDialog
+        creatorName={inviting?.name ?? ""}
+        open={inviting !== null}
+        isPending={invite.isPending}
+        error={invite.error instanceof Error ? invite.error.message : null}
+        onClose={() => setInviting(null)}
+        onSend={(note) =>
+          inviting &&
+          invite.mutate(
+            { creatorId: inviting.id, note: note || undefined },
+            { onSuccess: () => setInviting(null) },
+          )
+        }
+      />
+
       <EmailInviteDialog
         open={panel === "email"}
         campaignTitle={campaign?.title}
         isPending={invite.isPending && invite.variables?.email !== undefined}
         error={invite.error instanceof Error ? invite.error.message : null}
         onClose={() => setPanel(null)}
-        onSend={(email) =>
-          invite.mutate({ email }, { onSuccess: () => setPanel(null) })
+        onSend={(email, note) =>
+          invite.mutate(
+            { email, note: note || undefined },
+            { onSuccess: () => setPanel(null) },
+          )
         }
       />
 
@@ -413,19 +433,20 @@ function EmailInviteDialog({
   isPending: boolean;
   error: string | null;
   onClose: () => void;
-  onSend: (email: string) => void;
+  onSend: (email: string, note: string) => void;
 }) {
   const [email, setEmail] = useState("");
+  const [note, setNote] = useState("");
   const valid = /^\S+@\S+\.\S+$/.test(email.trim());
   return (
     <Modal open={open} onClose={onClose} title={tr("Invite by email")}>
       <p className="text-sm text-text-muted">
         {campaignTitle
           ? tr(
-              'Invite a creator who already has a Zeyoo account to "{replace}".',
+              'Invite a creator to "{replace}" by email. Creators on Zeyoo get the invitation in the app; anyone else gets one email invite, with no follow-ups.',
               { replace: campaignTitle.replace(/[.\s]+$/, "") },
             )
-          : tr("Invite a creator who already has a Zeyoo account.")}
+          : tr("Invite a creator by email. Creators on Zeyoo get the invitation in the app; anyone else gets one email invite, with no follow-ups.")}
       </p>
       <Field
         type="email"
@@ -434,16 +455,58 @@ function EmailInviteDialog({
         value={email}
         onChange={(event) => setEmail(event.target.value)}
       />
+      <BrandNoteField value={note} onChange={setNote} />
       {error ? <p className="text-xs text-danger">{error}</p> : null}
       <Button
         disabled={!valid || isPending}
         loading={isPending}
         onClick={() => {
-          onSend(email.trim());
+          onSend(email.trim(), note.trim());
           setEmail("");
+          setNote("");
         }}
       >
         {tr("Send invite")}
+      </Button>
+    </Modal>
+  );
+}
+
+/** Invites a creator from the directory with the approved template and an optional note. */
+function CreatorInviteDialog({
+  open,
+  creatorName,
+  isPending,
+  error,
+  onClose,
+  onSend,
+}: {
+  open: boolean;
+  creatorName: string;
+  isPending: boolean;
+  error: string | null;
+  onClose: () => void;
+  onSend: (note: string) => void;
+}) {
+  const [note, setNote] = useState("");
+  return (
+    <Modal open={open} onClose={onClose} title={tr("Invite {name}", { name: creatorName })}>
+      <p className="text-sm text-text-muted">
+        {tr(
+          "They get the campaign's invitation template with the standard reward. They can accept, decline or make one counter-offer, and the offer stays open for 5 days.",
+        )}
+      </p>
+      <BrandNoteField value={note} onChange={setNote} />
+      {error ? <p className="text-xs text-danger">{error}</p> : null}
+      <Button
+        loading={isPending}
+        disabled={isPending}
+        onClick={() => {
+          onSend(note.trim());
+          setNote("");
+        }}
+      >
+        {tr("Send invitation")}
       </Button>
     </Modal>
   );
