@@ -1,4 +1,15 @@
+import type {
+  AdminOutreachFilter,
+  AdminOutreachMessage,
+  InviteOutcome,
+  MutedBrand,
+  OfferResponseInput,
+  OutreachQuota,
+  OutreachSettings,
+  OutreachThread,
+} from './outreach';
 import type { Money } from '../money/money';
+import type { OrganizationSso, SaveSsoConnectionInput, SsoDiscovery, SsoOrgRole } from './ssoTypes';
 import type {
   CampaignParticipants,
   CreatePerkCampaignInput,
@@ -130,6 +141,25 @@ export interface ZeyooApi {
   verifyPhoneCode(input: { phone: string; code: string; role?: Role }): Promise<Session>;
   /** Sign in (or sign up) with a Google/Apple ID token (backend: POST /auth/oauth/:provider). */
   oauthSignIn(input: OAuthSignInInput): Promise<Session>;
+
+  // Enterprise SSO (brand organizations)
+  /** Does this work email's domain sign in through SSO? (backend: POST /auth/sso/discover). */
+  discoverSso(email: string): Promise<SsoDiscovery>;
+  /** Starts SSO; returns the identity-provider address to open (backend: POST /auth/sso/start). */
+  startSso(input: { email: string; redirectUri: string; codeChallenge: string }): Promise<{ authorizeUrl: string }>;
+  /** Trades the single-use code from the SSO redirect for a session (backend: POST /auth/sso/exchange). */
+  exchangeSso(input: { code: string; codeVerifier: string }): Promise<Session>;
+  /** Owner view of the organization's SSO setup. */
+  getOrganizationSso(): Promise<OrganizationSso>;
+  addSsoDomain(domain: string): Promise<OrganizationSso>;
+  /** Checks DNS for the domain's TXT record now. */
+  verifySsoDomain(domainId: string): Promise<OrganizationSso>;
+  removeSsoDomain(domainId: string): Promise<OrganizationSso>;
+  saveSsoConnection(input: SaveSsoConnectionInput): Promise<OrganizationSso>;
+  removeSsoConnection(): Promise<OrganizationSso>;
+  updateSsoPolicy(input: { enforced?: boolean; defaultRole?: SsoOrgRole }): Promise<OrganizationSso>;
+  /** Back office: switch SSO on or off for an organization. */
+  setAdminOrganizationSso(input: { organizationId: string; enabled: boolean }): Promise<void>;
 
   /** First-run brand setup, completed as step 3 of sign-up (backend: POST /organizations). */
   setupBrand(input: BrandSetupInput): Promise<Session>;
@@ -266,7 +296,7 @@ export interface ZeyooApi {
   // Brand discovery & invitations
   getCreatorDirectory(filter?: CreatorDirectoryFilter): Promise<CreatorDirectoryEntry[]>;
   getCreatorPublicProfile(creatorId: string): Promise<CreatorPublicProfile>;
-  inviteCreator(input: InviteCreatorInput): Promise<void>;
+  inviteCreator(input: InviteCreatorInput): Promise<InviteOutcome>;
   getCampaignInvitations(campaignId: string): Promise<CampaignInvitation[]>;
   revokeInvitation(input: RevokeInvitationInput): Promise<void>;
 
@@ -339,4 +369,21 @@ export interface ZeyooApi {
   updateAiSettings(input: { provider: AiProviderId; model: string }): Promise<AiSettings>;
   resetAiSettings(): Promise<AiSettings>;
   testAiConnection(): Promise<AiConnectionTest>;
+
+  // Templated outreach and negotiation (spec §9)
+  getCampaignOutreach(campaignId: string): Promise<OutreachThread[]>;
+  getBrandOutreachThread(campaignId: string, invitationId: string): Promise<OutreachThread>;
+  sendOutreachFollowUp(campaignId: string, invitationId: string): Promise<OutreachThread>;
+  respondToOfferAsBrand(input: OfferResponseInput & { campaignId: string }): Promise<OutreachThread>;
+  getOutreachQuota(): Promise<OutreachQuota>;
+  getMyOffers(): Promise<OutreachThread[]>;
+  getMyOffer(invitationId: string): Promise<OutreachThread>;
+  respondToOffer(input: OfferResponseInput): Promise<OutreachThread>;
+  getOutreachSettings(): Promise<OutreachSettings>;
+  updateOutreachSettings(input: Partial<OutreachSettings>): Promise<OutreachSettings>;
+  getMutedBrands(): Promise<MutedBrand[]>;
+  muteBrand(organizationId: string): Promise<void>;
+  unmuteBrand(organizationId: string): Promise<void>;
+  getAdminOutreachMessages(filter: AdminOutreachFilter): Promise<AdminPage<AdminOutreachMessage>>;
+  getAdminOutreachThread(invitationId: string): Promise<OutreachThread>;
 }

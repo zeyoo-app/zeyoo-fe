@@ -2,8 +2,11 @@
 
 import { Card, PageHeader, Switch, cn, useTheme } from "@/design-system";
 import { LOCALE_LABELS, LOCALES, useI18n, tr } from "@/shared/i18n";
+import { useAuthStore } from "@/shared/auth";
+import { OutreachSettingsCard } from "../outreach/OutreachSettingsCard";
 
 export function SettingsScreen() {
+  const isCreator = useAuthStore((state) => state.session?.role === "creator");
   return (
     <>
       <PageHeader
@@ -13,6 +16,7 @@ export function SettingsScreen() {
       <div className="flex max-w-2xl flex-col gap-5">
         <AppearanceCard />
         <LanguageCard />
+        {isCreator ? <OutreachSettingsCard /> : null}
       </div>
     </>
   );

@@ -141,10 +141,11 @@ export function useInviteCreator(campaignId: string | undefined) {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: Pick<InviteCreatorInput, 'creatorId' | 'email'>) =>
+    mutationFn: (input: Pick<InviteCreatorInput, 'creatorId' | 'email' | 'note'>) =>
       api.inviteCreator({ campaignId: campaignId as string, ...input }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.campaignInvitations(campaignId ?? '') });
+      queryClient.invalidateQueries({ queryKey: ['outreach'] });
     },
   });
 }

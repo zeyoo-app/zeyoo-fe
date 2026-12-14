@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import {
+import { KeyRound,
   Bell,
   Building2,
   CreditCard,
@@ -120,6 +120,13 @@ export function BrandProfileScreen() {
                 subtitle={`${data.teamMembers.length} members`}
                 leading={<RowIcon icon={Users} />}
                 onPress={() => router.push("/brand/team")}
+              />
+              <Divider />
+              <ListRow
+                title={tr("Single sign-on")}
+                subtitle={tr("Sign in with your company account")}
+                leading={<RowIcon icon={KeyRound} />}
+                onPress={() => router.push("/brand/sso")}
               />
               <Divider />
               <ListRow
