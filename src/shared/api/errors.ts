@@ -13,6 +13,8 @@ export class ApiError extends Error {
 export const API_ERROR = {
   accountNotFound: 'ACCOUNT_NOT_FOUND',
   accountTypeRequired: 'ACCOUNT_TYPE_REQUIRED',
+  ssoRequired: 'SSO_REQUIRED',
+  ssoNotAvailable: 'SSO_NOT_AVAILABLE',
 } as const;
 
 export function errorCodeOf(error: unknown): string | undefined {
