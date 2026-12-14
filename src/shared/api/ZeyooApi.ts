@@ -1,4 +1,30 @@
+import type {
+  AdminOutreachFilter,
+  AdminOutreachMessage,
+  InviteOutcome,
+  MutedBrand,
+  OfferResponseInput,
+  OutreachQuota,
+  OutreachSettings,
+  OutreachThread,
+} from './outreach';
 import type { Money } from '../money/money';
+import type { OrganizationSso, SaveSsoConnectionInput, SsoDiscovery, SsoOrgRole } from './ssoTypes';
+import type {
+  AdminApiKey,
+  ApiAccessOverview,
+  ApiKeyItem,
+  ApiRequestLogEntry,
+  ApiScopeName,
+  CreatedApiKey,
+  OpenApiPage,
+  OrganizationApiAccess,
+  WebhookDelivery,
+  WebhookDeliveryStatus,
+  WebhookEndpoint,
+  WebhookEndpointWithSecret,
+  WebhookEventName,
+} from './openApiTypes';
 import type {
   CampaignParticipants,
   CreatePerkCampaignInput,
@@ -13,6 +39,7 @@ import type {
   FeeOverride,
   BudgetTransfer,
   CampaignRiskAlert,
+  PostCountedViews,
   Currencies,
   StaffRole,
   ApprovalOutcome,
@@ -105,6 +132,10 @@ import type {
   UpdateProfileInput,
   WalletSummary,
   WithdrawInput,
+  KycStatus,
+  AdminKycStatus,
+  IdDocumentType,
+  WithdrawalQuote,
 } from './types';
 
 /**
@@ -129,6 +160,25 @@ export interface ZeyooApi {
   verifyPhoneCode(input: { phone: string; code: string; role?: Role }): Promise<Session>;
   /** Sign in (or sign up) with a Google/Apple ID token (backend: POST /auth/oauth/:provider). */
   oauthSignIn(input: OAuthSignInInput): Promise<Session>;
+
+  // Enterprise SSO (brand organizations)
+  /** Does this work email's domain sign in through SSO? (backend: POST /auth/sso/discover). */
+  discoverSso(email: string): Promise<SsoDiscovery>;
+  /** Starts SSO; returns the identity-provider address to open (backend: POST /auth/sso/start). */
+  startSso(input: { email: string; redirectUri: string; codeChallenge: string }): Promise<{ authorizeUrl: string }>;
+  /** Trades the single-use code from the SSO redirect for a session (backend: POST /auth/sso/exchange). */
+  exchangeSso(input: { code: string; codeVerifier: string }): Promise<Session>;
+  /** Owner view of the organization's SSO setup. */
+  getOrganizationSso(): Promise<OrganizationSso>;
+  addSsoDomain(domain: string): Promise<OrganizationSso>;
+  /** Checks DNS for the domain's TXT record now. */
+  verifySsoDomain(domainId: string): Promise<OrganizationSso>;
+  removeSsoDomain(domainId: string): Promise<OrganizationSso>;
+  saveSsoConnection(input: SaveSsoConnectionInput): Promise<OrganizationSso>;
+  removeSsoConnection(): Promise<OrganizationSso>;
+  updateSsoPolicy(input: { enforced?: boolean; defaultRole?: SsoOrgRole }): Promise<OrganizationSso>;
+  /** Back office: switch SSO on or off for an organization. */
+  setAdminOrganizationSso(input: { organizationId: string; enabled: boolean }): Promise<void>;
 
   /** First-run brand setup, completed as step 3 of sign-up (backend: POST /organizations). */
   setupBrand(input: BrandSetupInput): Promise<Session>;
@@ -201,6 +251,8 @@ export interface ZeyooApi {
   /** Reads every post's views from its platform. */
   syncSubmissionViews(submissionId: string): Promise<ViewTrackingOutcome>;
   getMySubmissions(): Promise<CreatorSubmission[]>;
+  /** The creator's own posts on a campaign: raw vs counted views and why any were left out. */
+  getMyCountedViews(campaignId: string): Promise<PostCountedViews[]>;
   submitParticipation(input: SubmitParticipationInput): Promise<CreatorSubmission>;
   /** Sends a revised post after the brand asked for changes. */
   resubmitSubmission(input: ResubmitInput): Promise<CreatorSubmission>;
@@ -233,6 +285,10 @@ export interface ZeyooApi {
   getLedger(): Promise<LedgerEntry[]>;
   connectPayout(): Promise<RedirectUrl>;
   requestWithdrawal(input: WithdrawInput): Promise<WalletSummary>;
+  /** The creator's withdrawal tier (KYC), next-tier steps and remaining limits. */
+  getKycStatus(): Promise<KycStatus>;
+  /** Checks a withdrawal against the limits and prices it (instant fee) without creating it. */
+  quoteWithdrawal(input: WithdrawInput): Promise<WithdrawalQuote>;
 
   // Brand billing
   getBrandBilling(): Promise<BrandBilling>;
@@ -263,7 +319,7 @@ export interface ZeyooApi {
   // Brand discovery & invitations
   getCreatorDirectory(filter?: CreatorDirectoryFilter): Promise<CreatorDirectoryEntry[]>;
   getCreatorPublicProfile(creatorId: string): Promise<CreatorPublicProfile>;
-  inviteCreator(input: InviteCreatorInput): Promise<void>;
+  inviteCreator(input: InviteCreatorInput): Promise<InviteOutcome>;
   getCampaignInvitations(campaignId: string): Promise<CampaignInvitation[]>;
   revokeInvitation(input: RevokeInvitationInput): Promise<void>;
 
@@ -294,6 +350,20 @@ export interface ZeyooApi {
   getAdminUsers(query: AdminUserQuery & { page?: number }): Promise<AdminPage<AdminUser>>;
   getAdminUserDetail(userId: string): Promise<AdminUserDetail>;
   getAdminVerifications(page?: number): Promise<AdminPage<AdminVerification>>;
+  getAdminCreatorKyc(userId: string): Promise<AdminKycStatus>;
+  recordAdminKycDocumentCheck(input: {
+    userId: string;
+    documentType: IdDocumentType;
+    mawthooqLicenceNumber: string | null;
+  }): Promise<void>;
+  clearAdminKycDocumentCheck(userId: string): Promise<void>;
+  /** Whole SAR; null restores the tier default. Recorded in the audit log. */
+  setAdminKycLimits(input: {
+    userId: string;
+    monthlyLimitSar: number | null;
+    instantDailyLimitSar: number | null;
+    note: string;
+  }): Promise<void>;
   reviewAdminVerification(input: { userId: string; approve: boolean; note?: string }): Promise<void>;
   getAdminStaff(): Promise<AdminStaff[]>;
   addAdminStaff(input: { email: string; role: StaffRole }): Promise<void>;
@@ -326,6 +396,49 @@ export interface ZeyooApi {
   getAdminFraudCases(status?: FraudCase['status']): Promise<FraudCase[]>;
   adminCloseFraudCase(input: { caseId: string; action: 'confirm' | 'clear' }): Promise<FraudCase>;
 
+  // Open API (Settings → API). Owners only; the organization is the signed-in brand's.
+  /** Where the public Open API reference is served. */
+  openApiDocsUrl(): string;
+  getApiAccess(): Promise<ApiAccessOverview>;
+  getApiKeys(): Promise<ApiKeyItem[]>;
+  createApiKey(input: { name: string; scopes: ApiScopeName[] }): Promise<CreatedApiKey>;
+  revokeApiKey(apiKeyId: string): Promise<void>;
+  getWebhookEndpoints(): Promise<WebhookEndpoint[]>;
+  createWebhookEndpoint(input: {
+    url: string;
+    description?: string;
+    events: WebhookEventName[];
+  }): Promise<WebhookEndpointWithSecret>;
+  updateWebhookEndpoint(input: {
+    endpointId: string;
+    url?: string;
+    events?: WebhookEventName[];
+    enabled?: boolean;
+  }): Promise<WebhookEndpoint>;
+  deleteWebhookEndpoint(endpointId: string): Promise<void>;
+  rotateWebhookSecret(endpointId: string): Promise<WebhookEndpointWithSecret>;
+  sendWebhookTest(endpointId: string): Promise<void>;
+  getWebhookDeliveries(query: {
+    endpointId?: string;
+    status?: WebhookDeliveryStatus;
+    page?: number;
+  }): Promise<OpenApiPage<WebhookDelivery>>;
+  retryWebhookDelivery(deliveryId: string): Promise<void>;
+  // Open API, back office.
+  getAdminApiKeys(query: {
+    status?: 'active' | 'revoked';
+    search?: string;
+    page?: number;
+  }): Promise<OpenApiPage<AdminApiKey>>;
+  getAdminApiKeyRequests(apiKeyId: string, page?: number): Promise<OpenApiPage<ApiRequestLogEntry>>;
+  revokeAdminApiKey(apiKeyId: string): Promise<void>;
+  getOrganizationApiAccess(organizationId: string): Promise<OrganizationApiAccess>;
+  setOrganizationApiAccess(input: {
+    organizationId: string;
+    writeAccess?: boolean;
+    enterpriseLimits?: boolean;
+  }): Promise<OrganizationApiAccess>;
+
   // AI assistants — streamed; resolves once the stream has ended.
   streamCampaignBrief(input: AiBriefRequest, options: AiStreamOptions<AiBriefDraft>): Promise<void>;
   streamContentIdeas(input: AiIdeasRequest, options: AiStreamOptions<AiIdeasResult>): Promise<void>;
@@ -336,4 +449,21 @@ export interface ZeyooApi {
   updateAiSettings(input: { provider: AiProviderId; model: string }): Promise<AiSettings>;
   resetAiSettings(): Promise<AiSettings>;
   testAiConnection(): Promise<AiConnectionTest>;
+
+  // Templated outreach and negotiation (spec §9)
+  getCampaignOutreach(campaignId: string): Promise<OutreachThread[]>;
+  getBrandOutreachThread(campaignId: string, invitationId: string): Promise<OutreachThread>;
+  sendOutreachFollowUp(campaignId: string, invitationId: string): Promise<OutreachThread>;
+  respondToOfferAsBrand(input: OfferResponseInput & { campaignId: string }): Promise<OutreachThread>;
+  getOutreachQuota(): Promise<OutreachQuota>;
+  getMyOffers(): Promise<OutreachThread[]>;
+  getMyOffer(invitationId: string): Promise<OutreachThread>;
+  respondToOffer(input: OfferResponseInput): Promise<OutreachThread>;
+  getOutreachSettings(): Promise<OutreachSettings>;
+  updateOutreachSettings(input: Partial<OutreachSettings>): Promise<OutreachSettings>;
+  getMutedBrands(): Promise<MutedBrand[]>;
+  muteBrand(organizationId: string): Promise<void>;
+  unmuteBrand(organizationId: string): Promise<void>;
+  getAdminOutreachMessages(filter: AdminOutreachFilter): Promise<AdminPage<AdminOutreachMessage>>;
+  getAdminOutreachThread(invitationId: string): Promise<OutreachThread>;
 }

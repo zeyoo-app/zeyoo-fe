@@ -37,6 +37,16 @@ export function useAdminOrganizations(page: number) {
   });
 }
 
+/** Switches enterprise SSO on or off for an organization (a paid feature, off by default). */
+export function useSetOrganizationSso() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { organizationId: string; enabled: boolean }) => api.setAdminOrganizationSso(input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: [...ROOT, 'organizations'] }),
+  });
+}
+
 export function useAdminCampaigns(query: { status?: AdminCampaignStatus; search?: string; page?: number }) {
   const api = useApi();
   return useQuery({
@@ -252,6 +262,42 @@ export function useClearFeeOverride() {
   const refresh = useRefreshAdmin();
   return useMutation({
     mutationFn: (organizationId: string) => api.clearFeeOverride(organizationId),
+    onSuccess: refresh,
+  });
+}
+
+export function useAdminCreatorKyc(userId: string) {
+  const api = useApi();
+  return useQuery({
+    queryKey: [...ROOT, 'user', userId, 'kyc'],
+    queryFn: () => api.getAdminCreatorKyc(userId),
+  });
+}
+
+export function useRecordKycDocumentCheck() {
+  const api = useApi();
+  const refresh = useRefreshAdmin();
+  return useMutation({
+    mutationFn: (input: Parameters<typeof api.recordAdminKycDocumentCheck>[0]) =>
+      api.recordAdminKycDocumentCheck(input),
+    onSuccess: refresh,
+  });
+}
+
+export function useClearKycDocumentCheck() {
+  const api = useApi();
+  const refresh = useRefreshAdmin();
+  return useMutation({
+    mutationFn: (userId: string) => api.clearAdminKycDocumentCheck(userId),
+    onSuccess: refresh,
+  });
+}
+
+export function useSetKycLimits() {
+  const api = useApi();
+  const refresh = useRefreshAdmin();
+  return useMutation({
+    mutationFn: (input: Parameters<typeof api.setAdminKycLimits>[0]) => api.setAdminKycLimits(input),
     onSuccess: refresh,
   });
 }

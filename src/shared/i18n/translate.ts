@@ -1,4 +1,5 @@
 import { ar } from './catalog.ar';
+import { ssoAr } from './catalog.sso.ar';
 import type { Locale } from './messages';
 
 /**
@@ -8,7 +9,7 @@ import type { Locale } from './messages';
  */
 let currentLocale: Locale = 'en';
 
-const catalogs: Record<Locale, Record<string, string>> = { en: {}, ar };
+const catalogs: Record<Locale, Record<string, string>> = { en: {}, ar: { ...ssoAr, ...ar } };
 
 export function setTranslationLocale(locale: Locale): void {
   currentLocale = locale;

@@ -15,6 +15,7 @@ import {
   useMoveCampaignBudget,
 } from './hooks';
 import { tr } from '@/shared/i18n';
+import { riskSignalLabel } from '@/shared/views/countedViews';
 
 const WALLET = 'wallet';
 
@@ -35,9 +36,20 @@ export function RiskAlertsBanner({ campaignId }: { campaignId: string }) {
       <ul className="flex flex-col gap-1.5">
         {rows.map((alert) => (
           <li key={alert.creatorUserId} className="flex items-center justify-between gap-3 text-sm">
-            <span className="text-text">{alert.creatorName}</span>
+            <span className="min-w-0">
+              <span className="block text-text">{alert.creatorName}</span>
+              {alert.signals && alert.signals.length > 0 ? (
+                <span className="block text-xs text-text-muted">
+                  {alert.signals.map(riskSignalLabel).join(' · ')}
+                </span>
+              ) : null}
+            </span>
             <Badge tone={alert.level === 'high' ? 'danger' : 'warning'}>
-              {alert.level === 'high' ? tr("High risk") : tr("Medium risk")}
+              {alert.score !== undefined
+                ? tr("Risk {score}/100", { score: alert.score })
+                : alert.level === 'high'
+                  ? tr("High risk")
+                  : tr("Medium risk")}
             </Badge>
           </li>
         ))}

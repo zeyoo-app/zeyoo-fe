@@ -37,6 +37,7 @@ export function SignInScreen() {
     error,
     notice,
     accountMissing,
+    ssoRequired,
   } = useSignIn({ intent: "sign_in" });
   const [channel, setChannel] = useState<AuthChannel>("email");
   const [email, setEmail] = useState("");
@@ -52,7 +53,17 @@ export function SignInScreen() {
   }, [waitSeconds, start, error]);
   // While the server is making us wait, show the live countdown instead of the frozen message.
   const isPhone = channel === "phone";
-  const identifierError = redirecting ? null : accountMissing ? (
+  const identifierError = redirecting ? null : ssoRequired && !isPhone ? (
+    <>
+      {error}{" "}
+      <Link
+        href={`/sign-in/sso?email=${encodeURIComponent(email.trim())}`}
+        className="font-semibold underline"
+      >
+        {tr("Sign in with SSO")}
+      </Link>
+    </>
+  ) : accountMissing ? (
     <>
       {tr("No account with this")} {isPhone ? "number" : "email"}.{" "}
       <Link href="/sign-up" className="font-semibold underline">
@@ -172,6 +183,14 @@ export function SignInScreen() {
               {tr("Continue")}
             </Button>
           </form>
+            {tr("Continue")}
+          </Button>
+          <Link
+            href="/sign-in/sso"
+            className="self-center p-1 text-center text-sm font-medium text-green-text"
+          >
+            {tr("Sign in with SSO")}
+          </Link>
         </>
       )}
 

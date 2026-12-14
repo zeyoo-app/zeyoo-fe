@@ -7,6 +7,7 @@ import {
   CreditCard,
   Crown,
   FileText,
+  KeyRound,
   LifeBuoy,
   Settings,
   Users,
@@ -120,6 +121,27 @@ export function BrandProfileScreen() {
                 subtitle={`${data.teamMembers.length} members`}
                 leading={<RowIcon icon={Users} />}
                 onPress={() => router.push("/brand/team")}
+              />
+              {data.teamMembers.some(
+                (member) =>
+                  member.userId === session?.userId && member.role === "Owner",
+              ) ? (
+                <>
+                  <Divider />
+                  <ListRow
+                    title={tr("API & webhooks")}
+                    subtitle={tr("Keys for your own tools, and event webhooks")}
+                    leading={<RowIcon icon={KeyRound} />}
+                    onPress={() => router.push("/brand/api")}
+                  />
+                </>
+              ) : null}
+              <Divider />
+              <ListRow
+                title={tr("Single sign-on")}
+                subtitle={tr("Sign in with your company account")}
+                leading={<RowIcon icon={KeyRound} />}
+                onPress={() => router.push("/brand/sso")}
               />
               <Divider />
               <ListRow

@@ -223,6 +223,12 @@ export interface Submission {
   earningsPaused?: boolean;
   /** Engagement risk worked out from the latest readings. */
   risk?: RiskLevel;
+  /** Views that count toward pay, after paid views and repeat viewers are taken out. */
+  countedViews?: number;
+  /** 0 to 100 from the view-risk rules: 40+ warns the brand, 70+ pauses earnings. */
+  riskScore?: number;
+  /** The rules behind the score, e.g. SPIKE, HOLLOW_ENGAGEMENT. */
+  riskSignals?: ViewRiskSignal[];
   /** The uploaded video, or the first post's link. */
   postUrl: string;
   kind: SubmissionKind;
@@ -250,6 +256,37 @@ export interface CreatorSubmission extends Submission {
   /** How much of the per-creator cap this submission has reached. */
   cap: Money;
   capReached: boolean;
+  /** Every post's counted views are frozen, so the earnings won't change. */
+  earningsFinal: boolean;
+  /** When the earnings become (or became) final; missing until a post is tracked. */
+  earningsFinalAt?: string;
+}
+
+/** Why some of a post's views don't count toward pay. */
+export type ViewExclusionReason = 'paid_views' | 'repeat_viewers';
+
+/** A rule in the view-risk score. */
+export type ViewRiskSignal =
+  | 'INTERACTIONS_EXCEED_VIEWS'
+  | 'INTERACTIONS_WITHOUT_VIEWS'
+  | 'SPIKE'
+  | 'HOLLOW_ENGAGEMENT'
+  | 'WRONG_AUDIENCE'
+  | 'NO_WATCHING';
+
+/** One of the creator's own posts: raw vs counted views and why any were left out. */
+export interface PostCountedViews {
+  platform: PostPlatform;
+  views: number;
+  countedViews: number;
+  exclusions: { reason: ViewExclusionReason; views: number }[];
+  capturedAt: string;
+  /** When counted views stop changing on their own. */
+  freezesAt?: string;
+  /** Set once counted views froze (30 days after posting, or the campaign closed). */
+  frozenAt?: string;
+  /** When Zeyoo reads the post next; missing once frozen. */
+  nextReadAt?: string;
 }
 
 /** One published post in a submission. */
@@ -291,6 +328,8 @@ export interface PostViews {
   likes: number;
   comments: number;
   shares: number;
+  /** Views that count toward pay. */
+  countedViews: number;
   source?: 'manual' | 'platform';
   /** When the latest reading was taken; missing until one is recorded. */
   capturedAt?: string;
@@ -302,6 +341,8 @@ export interface PreviewPost {
   url?: string;
   /** Null when the platform couldn't be read and nothing was recorded before. */
   views: number | null;
+  /** Views that count toward pay; null when there are no views to show. */
+  countedViews: number | null;
   /** 'live' was read just now; otherwise how the last recorded count got in. */
   source: 'live' | 'platform' | 'manual' | null;
   capturedAt?: string;
@@ -328,6 +369,8 @@ export interface PayoutQuote {
 export interface PayoutPreview {
   posts: PreviewPost[];
   totalViews: number;
+  /** What the quote pays on. */
+  totalCountedViews: number;
   quote: PayoutQuote;
 }
 
@@ -439,8 +482,73 @@ export interface LedgerEntry {
   status: 'completed' | 'pending' | 'held';
 }
 
+/** STANDARD waits for staff approval and is free; INSTANT is paid at once for a fee (Tier 2). */
+export type WithdrawalSpeed = 'STANDARD' | 'INSTANT';
+
 export interface WithdrawInput {
   amount: Money;
+  speed?: WithdrawalSpeed;
+}
+
+/** Withdrawal verification tiers: 0 Basic, 1 Verified, 2 Trusted. */
+export type KycTier = 0 | 1 | 2;
+
+export type KycRequirementKey =
+  | 'EMAIL_VERIFIED'
+  | 'PHONE_VERIFIED'
+  | 'PAYOUT_ACCOUNT_READY'
+  | 'IDENTITY_APPROVED'
+  | 'ID_DOCUMENT_CHECKED'
+  | 'ACCOUNT_AGE'
+  | 'APPROVED_SUBMISSIONS'
+  | 'NO_OPEN_FRAUD_CASE';
+
+export type IdDocumentType = 'NATIONAL_ID' | 'PASSPORT';
+
+/** The creator's withdrawal tier, what unlocks the next one, and what is left to withdraw. */
+export interface KycStatus {
+  tier: KycTier;
+  nextTier: 1 | 2 | null;
+  missingForNextTier: KycRequirementKey[];
+  requirements: { key: KycRequirementKey; tier: 1 | 2; met: boolean }[];
+  canWithdraw: boolean;
+  instantAllowed: boolean;
+  /** A staff member changed this creator's limits. */
+  overridden: boolean;
+  monthlyLimit: Money;
+  monthlyUsed: Money;
+  monthlyRemaining: Money;
+  instantDailyLimit: Money;
+  instantUsedToday: Money;
+  instantRemainingToday: Money;
+  /** Instant fee: basis points (150 = 1.5%) and the minimum, in the wallet currency. */
+  instantFee: { bps: number; minimum: Money };
+  accountAgeDays: number;
+  requiredAccountDays: number;
+  approvedSubmissions: number;
+  requiredApprovedSubmissions: number;
+  idDocument: { type: IdDocumentType; checkedAt: string } | null;
+  mawthooqLicenceNumber: string | null;
+}
+
+export interface AdminKycStatus extends KycStatus {
+  override: {
+    /** Whole SAR; null means the tier default applies. */
+    monthlyLimitSar: number | null;
+    instantDailyLimitSar: number | null;
+    note: string | null;
+    at: string | null;
+  };
+}
+
+/** The fee and what reaches the bank, shown before the creator confirms. */
+export interface WithdrawalQuote {
+  amount: Money;
+  speed: WithdrawalSpeed;
+  fee: Money;
+  net: Money;
+  monthlyRemaining: Money;
+  instantRemainingToday: Money;
 }
 
 /**
@@ -611,8 +719,10 @@ export interface InviteCreatorInput {
   campaignId: string;
   /** Invite a creator found in the directory... */
   creatorId?: string;
-  /** ...or one the brand already knows, by the email they signed up with. */
+  /** ...or by email: a creator on Zeyoo gets the invitation, anyone else one email invite. */
   email?: string;
+  /** The brand's note in the invitation template (300 characters, no contact details or links). */
+  note?: string;
 }
 
 export type InvitationStatus = 'pending' | 'accepted' | 'declined' | 'revoked';
@@ -731,6 +841,10 @@ export interface FraudCase {
   level: RiskLevel;
   status: FraudCaseStatus;
   note?: string;
+  /** Zeyoo opened it on its own from a high view-risk score, not a brand member. */
+  automatic?: boolean;
+  /** For an automatic case: the view-risk rules behind it, to explain it in the reader's language. */
+  signals?: ViewRiskSignal[];
   createdAt: string;
 }
 
@@ -912,6 +1026,8 @@ export interface AdminOrganization {
   memberCount: number;
   campaignCount: number;
   funded: MoneyTotal[];
+  /** Enterprise SSO switched on by staff (off by default). */
+  ssoEnabled?: boolean;
 }
 
 export type AdminCampaignStatus = 'DRAFT' | 'PUBLISHED' | 'CLOSED';
@@ -961,6 +1077,10 @@ export interface AdminWithdrawal {
   currencyCode: string;
   status: AdminWithdrawalStatus;
   holdReason: string | null;
+  speed?: WithdrawalSpeed;
+  /** Instant withdrawal fee kept by the platform (minor units). */
+  feeAmountMinor?: number;
+  payoutProvider?: string | null;
   destinationAccountId: string | null;
   transferId: string | null;
   decidedByEmail: string | null;
@@ -1203,6 +1323,9 @@ export interface CampaignRiskAlert {
   creatorUserId: string;
   creatorName: string;
   level: RiskLevel;
+  /** 0 to 100 from the view-risk rules. */
+  score?: number;
+  signals?: ViewRiskSignal[];
   raisedAt: string;
 }
 

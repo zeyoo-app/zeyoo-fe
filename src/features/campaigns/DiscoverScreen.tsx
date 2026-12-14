@@ -16,6 +16,7 @@ import { NotificationBell } from "@/features/notifications/NotificationBell";
 import { CampaignCard } from "./CampaignCard";
 import { useBrowserLocation, useDiscoverFeed } from "../perks/hooks";
 import { InvitationsSection } from "./InvitationsSection";
+import { CreatorOffersSection } from "../outreach/CreatorOffersSection";
 import { tr } from "@/shared/i18n";
 
 export function DiscoverScreen() {
@@ -47,6 +48,7 @@ export function DiscoverScreen() {
         action={<NotificationBell />}
       />
 
+      <CreatorOffersSection />
       <InvitationsSection />
 
       <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-end">
