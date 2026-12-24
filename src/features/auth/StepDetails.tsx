@@ -74,7 +74,7 @@ export function StepDetails({
 
       <Button loading={isPending} disabled={!valid} onClick={onContinue}>
         {tr("Continue with your {address}", {
-          address: CHANNEL_NOUN[channel].address,
+          address: tr(CHANNEL_NOUN[channel].address),
         })}
       </Button>
     </>

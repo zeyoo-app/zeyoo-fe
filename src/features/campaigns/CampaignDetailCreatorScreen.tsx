@@ -24,6 +24,7 @@ import {
   PerkRewardCard,
 } from "../perks/PerkCampaignParts";
 import { PerkPill } from "../perks/ui";
+import { CampaignChallengeSection } from "../gamification/CampaignChallengeSection";
 import { CampaignPlacesCard } from "../nearby/CampaignPlacesCard";
 import { LocalOnlyBadge } from "../nearby/LocalOnlyBadge";
 import { tr } from "@/shared/i18n";
@@ -106,6 +107,7 @@ function CampaignDetail({ campaign }: { campaign: Campaign }) {
         </Card>
       )}
 
+      <CampaignChallengeSection campaign={campaign} />
       <CampaignPlacesCard campaign={campaign} />
       <CampaignBriefSection campaign={campaign} />
       <CampaignRequirementsSection campaign={campaign} />
@@ -129,7 +131,7 @@ function CampaignDetail({ campaign }: { campaign: Campaign }) {
           </p>
         </div>
         <ChevronRight
-          className="size-[22px] shrink-0 text-text-muted"
+          className="size-[22px] shrink-0 text-text-muted rtl:-scale-x-100"
           aria-hidden
         />
       </button>

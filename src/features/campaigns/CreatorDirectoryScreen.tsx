@@ -19,6 +19,7 @@ import {
   Field,
   Modal,
   PageHeader,
+  SectionHeader,
   Switch,
   type Choice,
 } from "@/design-system";
@@ -37,6 +38,7 @@ import {
   useRevokeInvitation,
 } from "./hooks";
 import { tr } from "@/shared/i18n";
+import { LevelBadge } from "../gamification/LevelBadge";
 import { BrandNoteField } from "../outreach/BrandNoteField";
 
 type PlatformFilter = "any" | SocialPlatform;
@@ -157,7 +159,7 @@ export function CreatorDirectoryScreen() {
                   onClick={() => setPanel("pending")}
                   className="shrink-0 text-xs font-medium text-green-text hover:underline"
                 >
-                  {pending.length} waiting
+                  {pending.length} {tr("waiting")}
                 </button>
               ) : null}
             </div>
@@ -215,6 +217,16 @@ export function CreatorDirectoryScreen() {
                     .toLowerCase()
                     .includes(term),
               );
+              const featured = results.filter((creator) => creator.featured);
+              const others = results.filter((creator) => !creator.featured);
+              const listProps = {
+                invitations: invitationByCreator,
+                busyCreatorId: invite.isPending
+                  ? invite.variables?.creatorId
+                  : undefined,
+                onInvite: (creator: CreatorDirectoryEntry) =>
+                  setInviting({ id: creator.id, name: creator.displayName }),
+              };
               return results.length === 0 ? (
                 <p className="text-sm text-text-muted">
                   {tr("No creators found.")}{" "}
@@ -223,20 +235,22 @@ export function CreatorDirectoryScreen() {
                     : tr("Try a different name or handle.")}
                 </p>
               ) : (
-                <Card className="flex min-w-0 flex-col divide-y divide-border px-4 py-0">
-                  {results.map((creator) => (
-                    <CreatorRow
-                      key={creator.id}
-                      creator={creator}
-                      invitation={invitationByCreator.get(creator.id)}
-                      isBusy={
-                        invite.isPending &&
-                        invite.variables?.creatorId === creator.id
-                      }
-                      onInvite={() => setInviting({ id: creator.id, name: creator.displayName })}
-                    />
-                  ))}
-                </Card>
+                <div className="flex min-w-0 flex-col gap-6">
+                  {featured.length > 0 ? (
+                    <section>
+                      <SectionHeader title={tr("Featured creators")} />
+                      <CreatorList creators={featured} {...listProps} />
+                    </section>
+                  ) : null}
+                  {others.length > 0 ? (
+                    <section>
+                      {featured.length > 0 ? (
+                        <SectionHeader title={tr("All creators")} />
+                      ) : null}
+                      <CreatorList creators={others} {...listProps} />
+                    </section>
+                  ) : null}
+                </div>
               );
             }}
           </AsyncContent>
@@ -279,7 +293,7 @@ export function CreatorDirectoryScreen() {
       >
         <p className="text-sm font-medium text-text">{tr("Platform")}</p>
         <ChoiceChips<PlatformFilter>
-          accessibilityLabel="Filter by platform"
+          accessibilityLabel={tr("Filter by platform")}
           choices={PLATFORM_FILTERS}
           value={platformFilter}
           onChange={setPlatformFilter}
@@ -315,7 +329,7 @@ export function CreatorDirectoryScreen() {
         title={tr("Invite to")}
       >
         <ChoiceChips
-          accessibilityLabel="Campaign to invite to"
+          accessibilityLabel={tr("Campaign to invite to")}
           choices={liveCampaigns.map((item) => ({
             value: item.id,
             label: item.title,
@@ -363,6 +377,32 @@ export function CreatorDirectoryScreen() {
   );
 }
 
+function CreatorList({
+  creators,
+  invitations,
+  busyCreatorId,
+  onInvite,
+}: {
+  creators: CreatorDirectoryEntry[];
+  invitations: Map<string, CampaignInvitation>;
+  busyCreatorId?: string;
+  onInvite: (creator: CreatorDirectoryEntry) => void;
+}) {
+  return (
+    <Card className="flex min-w-0 flex-col divide-y divide-border px-4 py-0">
+      {creators.map((creator) => (
+        <CreatorRow
+          key={creator.id}
+          creator={creator}
+          invitation={invitations.get(creator.id)}
+          isBusy={busyCreatorId === creator.id}
+          onInvite={() => onInvite(creator)}
+        />
+      ))}
+    </Card>
+  );
+}
+
 /** One compact line per creator: who they are, where they post, and the invite action. */
 function CreatorRow({
   creator,
@@ -391,6 +431,7 @@ function CreatorRow({
               aria-label={tr("Verified")}
             />
           ) : null}
+          <LevelBadge level={creator.level} className="shrink-0 px-2 py-0.5 text-[11px]" />
         </p>
         <p className="truncate text-xs text-text-muted">{creator.handle}</p>
         {creator.platforms.length > 0 ? (
@@ -414,7 +455,7 @@ function CreatorRow({
         loading={isBusy}
         onClick={onInvite}
       >
-        {invitation ? STATUS_LABEL[invitation.status] : tr("Invite")}
+        {invitation ? tr(STATUS_LABEL[invitation.status]) : tr("Invite")}
       </Button>
     </div>
   );

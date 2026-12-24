@@ -3,6 +3,7 @@
 import { Mail, Phone } from 'lucide-react';
 
 import type { AuthChannel } from './channel';
+import { tr } from '@/shared/i18n';
 
 /**
  * The alternative sign-in channel, styled like the Google button so phone and email
@@ -16,7 +17,7 @@ export function AuthChannelSwitch({
   onChange: (value: AuthChannel) => void;
 }) {
   const nextChannel: AuthChannel = value === 'email' ? 'phone' : 'email';
-  const label = value === 'email' ? 'Continue with phone number' : 'Continue with email';
+  const label = value === 'email' ? tr("Continue with phone number") : tr("Continue with email");
   const Icon = value === 'email' ? Phone : Mail;
 
   return (

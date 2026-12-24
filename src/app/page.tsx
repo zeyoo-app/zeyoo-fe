@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import {
   ArrowRight,
@@ -10,6 +12,7 @@ import {
 import { Logo } from "@/design-system";
 import { LandingThemeSwitch } from "@/features/landing/LandingThemeSwitch";
 import { tr } from "@/shared/i18n";
+import { LocaleSwitcher } from "@/shared/shell/LocaleSwitcher";
 
 const CREATOR_STEPS = [
   "Discover campaigns that fit your audience",
@@ -51,10 +54,11 @@ function Nav() {
     <nav className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-4 sm:px-6 sm:py-5">
       <Logo height={24} />
       <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+        <LocaleSwitcher />
         <LandingThemeSwitch />
         <Link
           href="/sign-in"
-          className="whitespace-nowrap rounded-xl px-3 py-2 text-sm font-medium text-text hover:bg-surface-hover sm:px-4"
+          className="hidden whitespace-nowrap rounded-xl px-3 py-2 text-sm font-medium text-text hover:bg-surface-hover sm:block sm:px-4"
         >
           {tr("Sign in")}
         </Link>
@@ -79,7 +83,7 @@ function Hero() {
       <h1 className="mx-auto mt-6 max-w-3xl font-display text-4xl font-semibold leading-tight tracking-tight text-text sm:text-6xl">
         {tr("Get paid to create.")}
         <br />
-        {tr("Get campaigns")} <span className="text-green-text">done</span>.
+        {tr("Get campaigns")} <span className="text-green-text">{tr("done")}</span>.
       </h1>
       <p className="mx-auto mt-5 max-w-xl text-lg text-text-muted">
         {tr(
@@ -91,7 +95,7 @@ function Hero() {
           href="/sign-up"
           className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 font-medium text-on-primary hover:bg-primary-hover sm:w-auto"
         >
-          {tr("Get started")} <ArrowRight className="size-4" />
+          {tr("Get started")} <ArrowRight className="size-4 rtl:-scale-x-100" />
         </Link>
         <Link
           href="/sign-in"
@@ -116,7 +120,7 @@ function HowItWorks() {
           className="rounded-2xl border border-border bg-surface p-6"
         >
           <p className="mb-4 text-xs font-medium uppercase tracking-wide text-text-tertiary">
-            {column.label}
+            {tr(column.label)}
           </p>
           <ol className="flex flex-col gap-4">
             {column.steps.map((step, index) => (
@@ -124,7 +128,7 @@ function HowItWorks() {
                 <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary font-numeric text-xs text-on-primary">
                   {index + 1}
                 </span>
-                <span className="text-sm text-text">{step}</span>
+                <span className="text-sm text-text">{tr(step)}</span>
               </li>
             ))}
           </ol>
@@ -145,9 +149,9 @@ function Features() {
           >
             <feature.icon className="size-6 text-green-text" />
             <h3 className="mt-4 font-display text-base font-semibold text-text">
-              {feature.title}
+              {tr(feature.title)}
             </h3>
-            <p className="mt-1.5 text-sm text-text-muted">{feature.body}</p>
+            <p className="mt-1.5 text-sm text-text-muted">{tr(feature.body)}</p>
           </div>
         ))}
       </div>
@@ -166,7 +170,7 @@ function CtaBand() {
           href="/sign-up"
           className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-on-primary px-6 font-medium text-primary"
         >
-          {tr("Create your account")} <ArrowRight className="size-4" />
+          {tr("Create your account")} <ArrowRight className="size-4 rtl:-scale-x-100" />
         </Link>
       </div>
     </section>

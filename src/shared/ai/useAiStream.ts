@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { AiPartial, AiResultMeta, AiStage, AiStreamEvent, AiStreamOptions } from '@/shared/api';
+import { tr } from '@/shared/i18n/translate';
 
 export type AiStreamStatus = 'idle' | 'streaming' | 'done' | 'error' | 'cancelled';
 
@@ -57,12 +58,12 @@ export function useAiStream<TInput, T>(
         // A stream that ended without a result or error was cut off in transit.
         setState((current) =>
           current.status === 'streaming'
-            ? { ...current, status: 'error', error: { message: 'The connection dropped. Please try again.', retryable: true } }
+            ? { ...current, status: 'error', error: { message: tr("The connection dropped. Please try again."), retryable: true } }
             : current,
         );
       } catch (error) {
         if (abort.signal.aborted) return;
-        const message = error instanceof Error ? error.message : 'The assistant failed. Please try again.';
+        const message = error instanceof Error ? error.message : tr("The assistant failed. Please try again.");
         setState((current) => ({ ...current, status: 'error', error: { message, retryable: true } }));
       }
     },

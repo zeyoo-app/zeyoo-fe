@@ -1,4 +1,5 @@
 import type { PostPlatform } from '@/shared/api';
+import { tr } from '@/shared/i18n/translate';
 
 const HOSTS: { platform: PostPlatform; pattern: RegExp }[] = [
   { platform: 'tiktok', pattern: /(^|\.)tiktok\.com$/ },
@@ -36,9 +37,9 @@ export function platformOfLink(value: string): PostPlatform | null {
  * host (a link shortener, say) is accepted; the server makes the same call.
  */
 export function postLinkProblem(value: string, platform: PostPlatform): string | null {
-  if (!isPostUrl(value)) return 'Paste the full link to your post, starting with https://';
+  if (!isPostUrl(value)) return tr("Paste the full link to your post, starting with https://");
   const linkPlatform = platformOfLink(value);
-  if (linkPlatform && linkPlatform !== platform) return 'This link is for a different platform.';
+  if (linkPlatform && linkPlatform !== platform) return tr("This link is for a different platform.");
   return null;
 }
 

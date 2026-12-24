@@ -1,5 +1,6 @@
 import type { MoneyTotal } from '@/shared/api';
 import { formatMoney } from '@/shared/money/money';
+import { dateLocale } from '@/shared/i18n/translate';
 
 export function formatMinor(amountMinor: number, currencyCode: string): string {
   return formatMoney({ minorUnits: amountMinor, currency: currencyCode });
@@ -12,7 +13,7 @@ export function formatTotals(totals: MoneyTotal[]): string {
 }
 
 export function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, {
+  return new Date(iso).toLocaleString(dateLocale(), {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
@@ -22,7 +23,7 @@ export function formatDateTime(iso: string): string {
 }
 
 export function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, {
+  return new Date(iso).toLocaleDateString(dateLocale(), {
     year: 'numeric',
     month: 'short',
     day: 'numeric',

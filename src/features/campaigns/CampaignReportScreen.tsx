@@ -46,7 +46,7 @@ export function CampaignReportScreen({ campaignId }: { campaignId: string }) {
       URL.revokeObjectURL(url);
     } catch (error) {
       setExportError(
-        error instanceof Error ? error.message : "Could not export the report.",
+        error instanceof Error ? error.message : tr("Could not export the report."),
       );
     } finally {
       setExporting(false);

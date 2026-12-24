@@ -32,8 +32,8 @@ export function AdminOverviewScreen() {
               count: queues.withdrawalsRequested,
               note:
                 queues.withdrawalsHeld > 0
-                  ? `${queues.withdrawalsHeld} more on hold`
-                  : "Creators waiting to be paid",
+                  ? tr("{withdrawalsHeld} more on hold", { withdrawalsHeld: queues.withdrawalsHeld })
+                  : tr("Creators waiting to be paid"),
             },
             {
               href: "/admin/disputes",
@@ -68,7 +68,7 @@ export function AdminOverviewScreen() {
                           {item.count}
                         </p>
                         <p className="mt-1 text-sm font-medium text-text">
-                          {item.label}
+                          {tr(item.label)}
                         </p>
                         <p className="text-xs text-text-muted">{item.note}</p>
                       </Card>
@@ -112,7 +112,7 @@ export function AdminOverviewScreen() {
                   <StatCard
                     label={tr("Brand users")}
                     value={String(overview.users.brands)}
-                    caption={`${overview.organizations} organizations`}
+                    caption={tr("{organizations} organizations", { organizations: overview.organizations })}
                   />
                   <StatCard
                     label={tr("Live campaigns")}

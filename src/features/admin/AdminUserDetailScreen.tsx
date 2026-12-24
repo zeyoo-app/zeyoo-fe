@@ -24,6 +24,7 @@ import { useAdminUserDetail, useSetUserSuspended } from "./hooks";
 import { USER_STATUS_TONE, USER_TYPE_LABEL } from "./AdminUsersScreen";
 import { tr } from "@/shared/i18n";
 import { AdminCreatorKycSection } from "./AdminCreatorKycSection";
+import { AdminCreatorXpSection } from "./AdminCreatorXpSection";
 
 const VERIFICATION: Record<
   NonNullable<AdminUserDetail["creator"]>["verificationStatus"],
@@ -92,12 +93,12 @@ export function AdminUserDetailScreen({ userId }: { userId: string }) {
             const suspending = user.status === "ACTIVE";
             const confirmed = await confirm({
               title: suspending
-                ? "Suspend this account?"
-                : "Reactivate this account?",
+                ? tr("Suspend this account?")
+                : tr("Reactivate this account?"),
               message: suspending
-                ? `${who} will be unable to sign in until you reactivate them.`
-                : `${who} will be able to sign in again.`,
-              confirmLabel: suspending ? "Suspend" : "Reactivate",
+                ? tr("{who} will be unable to sign in until you reactivate them.", { who })
+                : tr("{who} will be able to sign in again.", { who }),
+              confirmLabel: suspending ? tr("Suspend") : tr("Reactivate"),
               tone: suspending ? "danger" : undefined,
             });
             if (confirmed)
@@ -115,9 +116,9 @@ export function AdminUserDetailScreen({ userId }: { userId: string }) {
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Badge tone="neutral">{USER_TYPE_LABEL[user.type]}</Badge>
+                  <Badge tone="neutral">{tr(USER_TYPE_LABEL[user.type])}</Badge>
                   <Badge tone={USER_STATUS_TONE[user.status]}>
-                    {user.status.toLowerCase()}
+                    {tr(user.status.toLowerCase())}
                   </Badge>
                   {canSuspend ? (
                     <Button
@@ -150,7 +151,7 @@ export function AdminUserDetailScreen({ userId }: { userId: string }) {
                   label={tr("Contact verified")}
                   value={user.emailVerified ? "Yes" : "No"}
                 />
-                <Fact label={tr("Role")} value={USER_TYPE_LABEL[user.type]} />
+                <Fact label={tr("Role")} value={tr(USER_TYPE_LABEL[user.type])} />
                 <Fact
                   label={tr("Account ID")}
                   value={
@@ -163,6 +164,11 @@ export function AdminUserDetailScreen({ userId }: { userId: string }) {
 
               {creator ? <CreatorSections creator={creator} /> : null}
               {creator ? <AdminCreatorKycSection userId={user.id} /> : null}
+              {creator ? (
+                <Section title={tr("Level and points")}>
+                  <AdminCreatorXpSection creatorId={user.id} />
+                </Section>
+              ) : null}
 
               {detail.organizations.length > 0 ? (
                 <Section title={tr("Organizations")}>
@@ -261,7 +267,7 @@ export function AdminUserDetailScreen({ userId }: { userId: string }) {
                     <Link href="/admin/disputes" className="underline">
                       {tr("Disputes")}
                     </Link>{" "}
-                    queue.
+                    {tr("queue.")}
                   </p>
                 </Section>
               ) : null}
@@ -288,7 +294,7 @@ function CreatorSections({
               {creator.displayName}{" "}
               <span className="text-text-muted">@{creator.username}</span>
             </p>
-            <Badge tone={verification.tone}>{verification.label}</Badge>
+            <Badge tone={verification.tone}>{tr(verification.label)}</Badge>
           </div>
           {creator.headline ? (
             <p className="text-sm text-text-muted">{creator.headline}</p>

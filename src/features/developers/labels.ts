@@ -1,5 +1,6 @@
 import type { ApiScopeName, WebhookEventName } from '@/shared/api';
 import { tr } from '@/shared/i18n';
+import { dateLocale } from '@/shared/i18n/translate';
 
 /** What each scope lets a key do, in the brand's words. */
 export function scopeLabel(scope: ApiScopeName): { title: string; description: string } {
@@ -56,5 +57,5 @@ export function eventLabel(event: string): string {
 
 export function formatDateTime(value: string | null): string {
   if (!value) return '—';
-  return new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  return new Date(value).toLocaleString(dateLocale(), { dateStyle: 'medium', timeStyle: 'short' });
 }

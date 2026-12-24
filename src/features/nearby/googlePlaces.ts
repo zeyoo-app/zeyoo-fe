@@ -1,3 +1,5 @@
+import { tr } from '@/shared/i18n/translate';
+
 /**
  * Google Places Autocomplete (Places API, New) for brand addresses only. The script is
  * loaded on first use with the key the page passes in (GOOGLE_PLACES_API_KEY); without
@@ -61,7 +63,7 @@ function loadPlaces(apiKey: string, language: string): Promise<PlacesLibrary> {
     script.async = true;
     script.onerror = () => {
       loading = null;
-      reject(new Error('Could not load Google Maps.'));
+      reject(new Error(tr("Could not load Google Maps.")));
     };
     document.head.appendChild(script);
   }).then(() =>
@@ -93,7 +95,7 @@ export function createPlacesSearch(apiKey: string, language: string) {
               const place = placePrediction.toPlace();
               await place.fetchFields({ fields: ['formattedAddress', 'location', 'displayName'] });
               token = null;
-              if (!place.location) throw new Error('This place has no location.');
+              if (!place.location) throw new Error(tr("This place has no location."));
               return {
                 address: place.formattedAddress ?? placePrediction.mainText?.text ?? '',
                 name: place.displayName ?? placePrediction.mainText?.text ?? '',

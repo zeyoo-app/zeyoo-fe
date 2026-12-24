@@ -77,7 +77,7 @@ export default function Page() {
       setError(
         cause instanceof Error
           ? cause.message
-          : "Could not create your account. Please try again.",
+          : tr("Could not create your account. Please try again."),
       );
       setPendingRole(null);
     }

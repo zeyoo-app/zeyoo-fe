@@ -43,7 +43,7 @@ export function BrandCampaignsScreen() {
           options={FILTERS}
           value={filter}
           onChange={setFilter}
-          ariaLabel="Filter campaigns"
+          ariaLabel={tr("Filter campaigns")}
         />
       </div>
 

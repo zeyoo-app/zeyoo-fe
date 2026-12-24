@@ -4,6 +4,7 @@ import { useId } from 'react';
 import { ChevronDown } from 'lucide-react';
 
 import { cn } from '../lib/cn';
+import { tr } from '@/shared/i18n';
 
 export interface SelectOption<T extends string> {
   value: T;
@@ -48,7 +49,7 @@ export function SelectInput<T extends string>({
         >
           {options.map((option) => (
             <option key={option.value} value={option.value}>
-              {option.label}
+              {tr(option.label)}
             </option>
           ))}
         </select>

@@ -47,7 +47,7 @@ export function AiProgress({
             index < current ? "done" : index === current ? "active" : "todo";
           const label =
             step.stage === "checking" && stage === "fixing"
-              ? "Fixing the format"
+              ? tr("Fixing the format")
               : step.label;
           return (
             <li key={step.stage} className="flex items-center gap-2.5 text-sm">
@@ -58,7 +58,7 @@ export function AiProgress({
                   state === "active" && "font-medium",
                 )}
               >
-                {label}
+                {tr(label)}
               </span>
             </li>
           );
@@ -78,7 +78,7 @@ export function AiProgress({
             ) : (
               <X className="size-4 text-danger" aria-hidden />
             )}
-            {tool.label}
+            {tr(tool.label)}
           </li>
         ))}
       </ol>

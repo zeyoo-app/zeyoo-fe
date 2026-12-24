@@ -1,6 +1,7 @@
 'use client';
 
 import { cn } from '../lib/cn';
+import { tr } from '@/shared/i18n';
 
 export interface SegmentOption<T extends string> {
   value: T;
@@ -40,7 +41,7 @@ export function SegmentedToggle<T extends string>({
               active ? 'bg-primary text-on-primary' : 'text-text-muted hover:text-text',
             )}
           >
-            {option.label}
+            {tr(option.label)}
           </button>
         );
       })}

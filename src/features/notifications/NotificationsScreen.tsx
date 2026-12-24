@@ -14,6 +14,7 @@ import type { AppNotification } from "@/shared/api";
 
 import { useMarkNotificationsRead, useNotifications } from "./hooks";
 import { tr } from "@/shared/i18n";
+import { dateLocale } from '@/shared/i18n';
 
 export function NotificationsScreen() {
   const query = useNotifications();
@@ -91,7 +92,7 @@ function NotificationCard({ notification }: { notification: AppNotification }) {
         <div className="flex items-center justify-between gap-2">
           <p className="text-sm font-medium text-text">{notification.title}</p>
           <span className="text-xs text-text-tertiary">
-            {new Date(notification.date).toLocaleDateString()}
+            {new Date(notification.date).toLocaleDateString(dateLocale())}
           </span>
         </div>
         <p className="mt-0.5 text-sm text-text-muted">{notification.body}</p>

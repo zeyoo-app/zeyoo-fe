@@ -1,6 +1,10 @@
 import { SESSION_EXPIRED_EVENT, STAFF_SESSION_EXPIRED_EVENT } from '../auth/sessionEvents';
 import { formatCount, formatMoney, type Money } from '../money/money';
 import type { ZeyooApi } from './ZeyooApi';
+import { clippingApi } from './clippingApi';
+import type { ClipTermsUpdate } from './clippingTypes';
+import { gamificationApi } from './gamificationApi';
+import type { CreatorLevel } from './gamificationTypes';
 import type { AdminOutreachMessage, InviteOutcome, MutedBrand, OutreachQuota, OutreachSettings, OutreachThread } from './outreach';
 import { readServerSentEvents } from '../ai/sse';
 import { ApiError } from './errors';
@@ -91,6 +95,7 @@ import type {
   KycStatus,
   WithdrawalQuote,
 } from './types';
+import { tr } from '@/shared/i18n/translate';
 
 /** The KYC endpoints send money as { amountMinor, currencyCode }; screens use Money. */
 interface BackendMoney { amountMinor: number; currencyCode: string }
@@ -137,7 +142,7 @@ interface BackendWithdrawalQuote {
 interface BackendTokens { accessToken: string; refreshToken: string }
 interface BackendAccount { id: string; email: string | null; phone?: string | null; type: string; emailVerifiedAt?: string | null; phoneVerifiedAt?: string | null; organizations?: { organizationId: string; name: string }[]; hasCreatorProfile?: boolean }
 interface BackendOrganization { id: string; name: string; website?: string | null; industry?: string | null; logoUrl?: string | null; storeAddress?: string | null; storeCity?: string | null; storeCountryCode?: string | null; storeLat?: number | null; storeLng?: number | null; storeTimezone?: string | null }
-interface BackendCampaign { id: string; submissionCount?: number; pendingSubmissionCount?: number; title: string; description: string; guidelines?: string | null; platform: string; platforms?: string[]; maxRewardPerCreatorAmount?: number | null; hashtags?: string[]; mentions?: string[]; referenceMaterials?: { name: string; url: string }[]; status: string; currencyCode: string; budgetAmount: number | null; rewardAmount: number | null; kind?: 'CASH' | 'PERK'; perk?: BackendCampaignPerk | null; store?: StoreLocation | null; distanceKm?: number | null; spotsLeft?: number | null; localOnly?: boolean; organization?: { name?: string }; organizationId: string; categoryId?: string | null; startDate?: string; endDate?: string; rewardType?: string; goals?: string | null; audience?: string | null; contentType?: string; coverImageUrl?: string | null }
+interface BackendCampaign { id: string; submissionCount?: number; pendingSubmissionCount?: number; title: string; description: string; guidelines?: string | null; platform: string; platforms?: string[]; maxRewardPerCreatorAmount?: number | null; hashtags?: string[]; mentions?: string[]; referenceMaterials?: { name: string; url: string }[]; status: string; currencyCode: string; budgetAmount: number | null; rewardAmount: number | null; kind?: 'CASH' | 'PERK'; perk?: BackendCampaignPerk | null; store?: StoreLocation | null; distanceKm?: number | null; spotsLeft?: number | null; localOnly?: boolean; organization?: { name?: string }; organizationId: string; categoryId?: string | null; startDate?: string; endDate?: string; rewardType?: string; goals?: string | null; audience?: string | null; contentType?: string; coverImageUrl?: string | null; minViewsPerClip?: number | null; maxRewardPerClipAmount?: number | null; requiredCaption?: string | null; autoApproveClips?: boolean; postingOpensAt?: string | null; postingClosesAt?: string | null }
 interface BackendFunding { fundingId: string; checkoutUrl?: string | null; amountMinor: number; feeMinor?: number; currencyCode: string; status?: 'PENDING' | 'SUCCEEDED' | 'FAILED' }
 interface RequestOptions {
   headers?: Record<string, string>;
@@ -173,7 +178,7 @@ interface BackendSubmission {
   accountVerified?: boolean;
   verifiedPlatforms?: string[];
   /** Only on the creator's own list (/me/submissions). */
-  campaign?: { title: string; organization?: { name: string } | null } | null;
+  campaign?: { title: string; minViewsPerClip?: number | null; organization?: { name: string } | null } | null;
 }
 interface BackendRevision {
   id?: string; contentType: string; contentUrl: string; note?: string | null; createdAt?: string;
@@ -277,13 +282,13 @@ export function createBackendApi(baseUrl: string, channel: SessionChannel = APP_
   let accessToken: string | null = null;
   let refreshRequest: Promise<string | null> | null = null;
   let organizationId: string | null = null;
-  let organizationName = 'Your organization';
+  let organizationName = tr("Your organization");
 
   function resetSessionContext(): void {
     accessToken = null;
     refreshRequest = null;
     organizationId = null;
-    organizationName = 'Your organization';
+    organizationName = tr("Your organization");
   }
 
   async function refreshAccessToken() {
@@ -367,7 +372,7 @@ export function createBackendApi(baseUrl: string, channel: SessionChannel = APP_
     }
     if (response.status === 401 && typeof window !== 'undefined') window.dispatchEvent(new Event(channel.expiredEvent));
     if (!response.ok) throw await apiError(response);
-    if (!response.body) throw new ApiError('The assistant sent no reply.');
+    if (!response.body) throw new ApiError(tr("The assistant sent no reply."));
     await readServerSentEvents(response.body, (event) => options.onEvent(event as AiStreamEvent<T>));
   }
 
@@ -392,7 +397,7 @@ export function createBackendApi(baseUrl: string, channel: SessionChannel = APP_
     if (organizationId) return organizationId;
     const account = await request<BackendAccount>('GET', '/me');
     rememberOrganization(account);
-    if (!organizationId) throw new Error('Your account is not connected to an organization.');
+    if (!organizationId) throw new Error(tr("Your account is not connected to an organization."));
     return organizationId;
   }
 
@@ -408,6 +413,8 @@ export function createBackendApi(baseUrl: string, channel: SessionChannel = APP_
   }
 
   return {
+    ...gamificationApi(request),
+    ...clippingApi(request),
     resetSession: resetSessionContext,
     async requestStaffCode(email) { return request<CodeSent>('POST', '/admin/auth/code', { email }, false); },
     async verifyStaffCode({ email, code }) {
@@ -483,6 +490,7 @@ export function createBackendApi(baseUrl: string, channel: SessionChannel = APP_
         platforms: input.platforms.map((item) => item.toUpperCase()), hashtags: input.requirements.hashtags, mentions: input.requirements.mentions, referenceMaterials: (input.referenceMaterials ?? []).map(({ name, url }) => ({ name, url })), maxRewardPerCreatorAmount: input.perCreatorCap.minorUnits > 0 && input.perCreatorCap.minorUnits < input.budget.minorUnits ? input.perCreatorCap.minorUnits : undefined, contentType: input.contentType.toUpperCase(), categoryId: input.categoryId,
         coverImageUrl: await hostedImageUrl(input.coverImageUrl), visibility: input.visibility === 'private' ? 'PRIVATE' : 'PUBLIC', localOnly: input.localOnly || undefined, startDate: input.startDate ?? new Date().toISOString(), endDate: input.endDate, goals: input.goals?.trim() || undefined, audience: input.audience?.trim() || undefined,
         currencyCode: input.budget.currency, budgetAmount: input.budget.minorUnits, rewardType: input.rewardType === 'per_item' ? 'FIXED_PER_ITEM' : 'PER_VIEW', rewardAmount: input.ratePerThousandViews.minorUnits,
+        ...(input.clipTerms ? toClipTermsBody(input.clipTerms) : {}),
       });
       return mapCampaign(value, organizationName);
     },
@@ -515,7 +523,7 @@ export function createBackendApi(baseUrl: string, channel: SessionChannel = APP_
     },
     async getCurrencies() { return request<Currencies>('GET', '/currencies'); },
     async setCampaignStatus({ campaignId, status }) {
-      if (status === 'draft') throw new Error('Published campaigns cannot be returned to draft.');
+      if (status === 'draft') throw new Error(tr("Published campaigns cannot be returned to draft."));
       return mapCampaign(await request<BackendCampaign>('POST', `/campaigns/${campaignId}/${status === 'live' ? 'publish' : 'close'}`), organizationName);
     },
     async getDiscoverCampaigns(options) {
@@ -552,7 +560,7 @@ export function createBackendApi(baseUrl: string, channel: SessionChannel = APP_
       >('POST', `/campaigns/${campaignId}/subscribe-and-publish`, { client: 'web' });
       if (result.status === 'PUBLISHED') return { status: 'published' };
       if (result.status === 'CHECKOUT') return { status: 'checkout', url: result.checkoutUrl };
-      if (!result.confirmUrl) throw new ApiError('Your bank needs to confirm this payment. Try again in a moment.');
+      if (!result.confirmUrl) throw new ApiError(tr("Your bank needs to confirm this payment. Try again in a moment."));
       return { status: 'confirm', url: result.confirmUrl };
     },
     async getCities() { return request<City[]>('GET', '/nearby/cities'); },
@@ -671,6 +679,7 @@ export function createBackendApi(baseUrl: string, channel: SessionChannel = APP_
           ...mine,
           campaignTitle: campaign?.title ?? mine.campaignTitle,
           brandName: campaign?.organization?.name ?? mine.brandName,
+          isClip: campaign?.minViewsPerClip != null,
         };
       });
     },
@@ -690,15 +699,16 @@ export function createBackendApi(baseUrl: string, channel: SessionChannel = APP_
         nextReadAt: post.nextReadAt ?? undefined,
       }));
     },
-    async submitParticipation({ campaignId, acceptedTerms, ...content }) { return { ...mapSubmission(await request<BackendSubmission>('POST', `/campaigns/${campaignId}/submissions`, { ...toContentBody(content), acceptedTerms })), campaignTitle: 'Campaign', brandName: 'Brand', cap: ZERO_USD, capReached: false, earningsFinal: false }; },
-    async resubmitSubmission({ submissionId, ...content }) { return { ...mapSubmission(await request<BackendSubmission>('POST', `/submissions/${submissionId}/revisions`, toContentBody(content))), campaignTitle: 'Campaign', brandName: 'Brand', cap: ZERO_USD, capReached: false, earningsFinal: false }; },
-    async startVideoUpload({ contentType, size }) { return request<VideoUploadTicket>('POST', '/media/uploads/videos', { contentType, size }); },
+    async submitParticipation({ campaignId, acceptedTerms, ...content }) { return { ...mapSubmission(await request<BackendSubmission>('POST', `/campaigns/${campaignId}/submissions`, { ...toContentBody(content), acceptedTerms })), campaignTitle: 'Campaign', brandName: 'Brand', cap: ZERO_USD, capReached: false, earningsFinal: false, isClip: false }; },
+    async resubmitSubmission({ submissionId, ...content }) { return { ...mapSubmission(await request<BackendSubmission>('POST', `/submissions/${submissionId}/revisions`, toContentBody(content))), campaignTitle: 'Campaign', brandName: 'Brand', cap: ZERO_USD, capReached: false, earningsFinal: false, isClip: false }; },
+    async startVideoUpload({ contentType, size, purpose }) { return request<VideoUploadTicket>('POST', '/media/uploads/videos', { contentType, size, purpose }); },
     async completeVideoUpload(uploadId) { return request<UploadedVideo>('POST', `/media/uploads/videos/${uploadId}/complete`); },
-    async updateCampaign({ campaignId, title, brief, goals, audience, contentRules, hashtags, mentions, endDate, localOnly }) {
+    async updateCampaign({ campaignId, title, brief, goals, audience, contentRules, hashtags, mentions, endDate, localOnly, clipTerms }) {
       const value = await request<BackendCampaign>('PATCH', `/campaigns/${campaignId}`, {
         title: title?.trim(), description: brief?.trim(), goals: goals?.trim(), audience: audience?.trim(),
         guidelines: contentRules ? serializeGuidelines({ contentRules, hashtags: [], mentions: [] }) : undefined,
         hashtags, mentions, endDate, localOnly,
+        ...(clipTerms ? toClipTermsBody(clipTerms) : {}),
       });
       return mapCampaign(value, value.organization?.name ?? 'Brand');
     },
@@ -708,7 +718,7 @@ export function createBackendApi(baseUrl: string, channel: SessionChannel = APP_
         headers: current ? { Authorization: `Bearer ${current}` } : {},
         cache: 'no-store',
       });
-      if (!response.ok) throw new Error(`Could not export the report (status ${response.status}).`);
+      if (!response.ok) throw new Error(tr("Could not export the report (status {status}).", { status: response.status }));
       return response.text();
     },
     async inviteTeamMember({ email, role }) {
@@ -772,7 +782,7 @@ export function createBackendApi(baseUrl: string, channel: SessionChannel = APP_
       if (filter?.platform) query.set('platform', filter.platform.toUpperCase());
       if (filter?.verifiedOnly) query.set('verifiedOnly', 'true');
       const path = query.size ? `/creators?${query}` : '/creators';
-      return (await request<(BackendProfile & { userId: string; socialAccounts?: BackendSocialAccount[] })[]>('GET', path)).map((creator) => ({ id: creator.userId, handle: creator.username ? `@${creator.username}` : creator.headline ?? creator.displayName, displayName: creator.displayName, avatarUrl: creator.avatarUrl ?? undefined, platforms: (creator.socialAccounts ?? []).map((account) => platform(account.platform)), categories: [], followers: 0, averageViews: 0, verified: creator.verificationStatus === 'VERIFIED' })); },
+      return (await request<(BackendProfile & { userId: string; level?: CreatorLevel; featured?: boolean; socialAccounts?: BackendSocialAccount[] })[]>('GET', path)).map((creator) => ({ id: creator.userId, handle: creator.username ? `@${creator.username}` : creator.headline ?? creator.displayName, displayName: creator.displayName, avatarUrl: creator.avatarUrl ?? undefined, platforms: (creator.socialAccounts ?? []).map((account) => platform(account.platform)), categories: [], followers: 0, averageViews: 0, verified: creator.verificationStatus === 'VERIFIED', level: creator.level ?? 'STARTER', featured: creator.featured ?? false })); },
     async inviteCreator({ campaignId, creatorId, email, note }) {
       const target = creatorId ? { creatorUserId: creatorId } : { creatorEmail: email };
       return request<InviteOutcome>('POST', `/campaigns/${campaignId}/invitations`, note ? { ...target, note } : target);
@@ -1042,9 +1052,9 @@ export async function clearBackendSession(channel: SessionChannel = APP_SESSION_
 async function apiError(response: Response): Promise<ApiError> {
   try {
     const body = (await response.json()) as { message?: string | string[]; code?: string };
-    const message = Array.isArray(body.message) ? body.message[0] ?? 'The request failed.' : body.message ?? 'The request failed.';
-    return new ApiError(message, body.code);
-  } catch { return new ApiError(`The request failed (${response.status}).`); }
+    const message = Array.isArray(body.message) ? body.message[0] ?? tr("The request failed.") : body.message ?? tr("The request failed.");
+    return new ApiError(tr(message), body.code);
+  } catch { return new ApiError(tr("The request failed ({status}).", { status: response.status })); }
 }
 
 /** No role means "sign in only": the backend then refuses to create an account. */
@@ -1056,7 +1066,7 @@ function mapSession(account: BackendAccount): Session {
   return {
     userId: account.id,
     role: account.type === 'BRAND_USER' ? 'brand' : 'creator',
-    displayName: account.organizations?.[0]?.name ?? account.email?.split('@')[0] ?? account.phone ?? 'Zeyoo user',
+    displayName: account.organizations?.[0]?.name ?? account.email?.split('@')[0] ?? account.phone ?? tr("Zeyoo user"),
     email: account.email ?? '',
     emailVerified: account.emailVerifiedAt != null || account.phoneVerifiedAt != null,
     hasOrganization: account.type !== 'BRAND_USER' || Boolean(account.organizations?.length),
@@ -1104,6 +1114,17 @@ function mapCampaign(value: BackendCampaign, brandName: string): Campaign {
     status: value.status === 'PUBLISHED' ? 'live' : value.status === 'PAUSED' ? 'paused' : value.status === 'CLOSED' ? 'closed' : 'draft',
     brief: value.description,
     requirements: { hashtags: value.hashtags ?? [], mentions: value.mentions ?? [], contentRules: parseGuidelines(value.guidelines) },
+    clipTerms:
+      value.contentType === 'CLIPPING' && value.minViewsPerClip != null
+        ? {
+            minViewsPerClip: value.minViewsPerClip,
+            maxPerClip: value.maxRewardPerClipAmount ? { minorUnits: value.maxRewardPerClipAmount, currency } : undefined,
+            requiredCaption: value.requiredCaption ?? undefined,
+            autoApprove: value.autoApproveClips ?? false,
+            postingOpensAt: value.postingOpensAt ?? undefined,
+            postingClosesAt: value.postingClosesAt ?? undefined,
+          }
+        : undefined,
     submissionCount: value.submissionCount ?? 0,
     pendingSubmissionCount: value.pendingSubmissionCount ?? 0,
     referenceMaterials: (value.referenceMaterials ?? []).map((material, index) => ({ id: `${value.id}-${index}`, name: material.name, url: material.url })),
@@ -1216,6 +1237,7 @@ function withCreatorEarnings(submission: Submission, earnings: BackendCreatorCam
   const cap = entry?.capMinor ?? null;
   return {
     ...submission,
+    isClip: false,
     views: entry?.views ?? 0,
     countedViews: entry?.countedViews ?? entry?.views ?? 0,
     earningsFinal: entry?.final ?? false,
@@ -1257,16 +1279,16 @@ function toTrackingOutcome(result: BackendTrackingResult): ViewTrackingOutcome {
     (item.outcome.reason === 'UNSUPPORTED_PLATFORM' || item.outcome.reason === 'NOT_CONFIGURED');
   const unsupported = failed.filter(cannotRead).map((item) => postPlatformLabel(item.platform as string));
   const reasons = [
-    ...(unsupported.length > 0 ? [`${unsupported.join(' and ')} views can't be read automatically yet.`] : []),
+    ...(unsupported.length > 0 ? [tr("{and} views can't be read automatically yet.", { and: unsupported.join(' and ') })] : []),
     ...failed
       .filter((item) => !cannotRead(item))
       .map((item) => {
-        const message = item.outcome.message ?? 'Views could not be read.';
+        const message = item.outcome.message ?? tr("Views could not be read.");
         return item.platform ? `${postPlatformLabel(item.platform)}: ${message}` : message;
       }),
   ];
   if (recorded.length === 0) {
-    return { status: 'unavailable', message: reasons.join(' ') || 'Views could not be read.' };
+    return { status: 'unavailable', message: reasons.join(' ') || tr("Views could not be read.") };
   }
   return {
     status: 'recorded',
@@ -1275,8 +1297,21 @@ function toTrackingOutcome(result: BackendTrackingResult): ViewTrackingOutcome {
   };
 }
 
+/** Only what was given is sent, so an edit leaves the other terms alone. */
+function toClipTermsBody(terms: ClipTermsUpdate) {
+  return {
+    minViewsPerClip: terms.minViewsPerClip,
+    maxRewardPerClipAmount: terms.maxPerClip === null ? null : terms.maxPerClip?.minorUnits,
+    requiredCaption: terms.requiredCaption,
+    autoApproveClips: terms.autoApprove,
+    postingOpensAt: terms.postingOpensAt,
+    postingClosesAt: terms.postingClosesAt,
+  };
+}
+
 function toContentBody(content: SubmissionContent) {
   const posts = content.posts.map((item) => ({ platform: item.platform.toUpperCase(), url: item.url.trim() }));
+  if (content.kind === 'clip') return { contentType: 'LINK', clipId: content.clipId, posts };
   return content.kind === 'link'
     ? { contentType: 'LINK', posts }
     : { contentType: 'UPLOAD', contentUrl: content.videoUrl, posts };
@@ -1571,7 +1606,7 @@ interface BackendMember { id: string; userId: string; role: string; user?: { ema
 
 function mapMember(member: BackendMember): TeamMember {
   const email = member.user?.email ?? '';
-  return { id: member.id, userId: member.userId, name: email ? email.split('@')[0] ?? email : 'Teammate', email, role: member.role === 'OWNER' ? 'Owner' : 'Member' };
+  return { id: member.id, userId: member.userId, name: email ? email.split('@')[0] ?? email : tr("Teammate"), email, role: member.role === 'OWNER' ? 'Owner' : 'Member' };
 }
 
 function mapMyApplication(value: BackendApplication): MyApplication {

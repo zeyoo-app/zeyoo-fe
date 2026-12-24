@@ -8,6 +8,7 @@ import type { OAuthProvider, Role, SignInIntent } from '@/shared/api';
 import { routeAfterSignIn, useAuthStore } from '@/shared/auth';
 
 import { acquireIdToken, startGoogleSignIn } from './socialAuth';
+import { tr } from '@/shared/i18n/translate';
 
 /** The backend's own message when it has one, so users see what actually went wrong. */
 function messageOf(error: unknown, fallback: string): string {
@@ -66,7 +67,7 @@ export function useSignIn({ navigate = true, intent }: { navigate?: boolean; int
     } catch (cause) {
       setAccountMissing(errorCodeOf(cause) === API_ERROR.accountNotFound);
       setSsoRequired(errorCodeOf(cause) === API_ERROR.ssoRequired);
-      setError(messageOf(cause, 'That code is invalid or has expired. Check it and try again.'));
+      setError(messageOf(cause, tr("That code is invalid or has expired. Check it and try again.")));
       return null;
     } finally {
       setIsPending(false);
@@ -74,9 +75,9 @@ export function useSignIn({ navigate = true, intent }: { navigate?: boolean; int
   }
 
   const requestCode = (email: string) =>
-    send(() => api.requestEmailCode({ email, intent }), 'Could not send a code to that email. Please try again.');
+    send(() => api.requestEmailCode({ email, intent }), tr("Could not send a code to that email. Please try again."));
   const requestPhoneCode = (phone: string) =>
-    send(() => api.requestPhoneCode({ phone, intent }), 'Could not send a code to that number. Please try again.');
+    send(() => api.requestPhoneCode({ phone, intent }), tr("Could not send a code to that number. Please try again."));
   const signInWithCode = (email: string, code: string, role?: Role) =>
     verify(() => api.verifyEmailCode({ email, code, role }));
   const signInWithPhoneCode = (phone: string, code: string, role?: Role) =>
@@ -120,8 +121,8 @@ export function useOAuthSignIn() {
     } catch (cause) {
       setError(
         errorCodeOf(cause) === API_ERROR.ssoRequired
-          ? messageOf(cause, 'Your company requires you to sign in with SSO.')
-          : `Could not sign in with ${provider === 'apple' ? 'Apple' : 'Google'}. Please try again.`,
+          ? messageOf(cause, tr("Your company requires you to sign in with SSO."))
+          : tr("Could not sign in with {Google}. Please try again.", { Google: provider === 'apple' ? 'Apple' : 'Google' }),
       );
     } finally {
       setPendingProvider(null);

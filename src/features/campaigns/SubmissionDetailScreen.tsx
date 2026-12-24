@@ -184,7 +184,7 @@ function SubmissionDetail({
               {
                 creator: submission.creatorHandle,
                 perk: perk.title,
-                views: perk.minViews.toLocaleString(),
+                views: perk.minViews.toLocaleString('en'),
               },
             )
           : tr(
@@ -204,12 +204,12 @@ function SubmissionDetail({
     }
     const confirmed = await confirm({
       title: quote
-        ? `Approve and pay ${formatMoney(quote.payNow)}?`
-        : "Approve this submission?",
+        ? tr("Approve and pay {payNow}?", { payNow: formatMoney(quote.payNow) })
+        : tr("Approve this submission?"),
       message: approvalMessage(submission.creatorHandle, quote),
       confirmLabel: quote
-        ? `Approve & pay ${formatMoney(quote.payNow)}`
-        : "Approve",
+        ? tr("Approve & pay {payNow}", { payNow: formatMoney(quote.payNow) })
+        : tr("Approve"),
     });
     if (!confirmed) return;
     setNotice(null);
@@ -217,10 +217,10 @@ function SubmissionDetail({
       onSuccess: (outcome) =>
         setNotice(
           outcome.payoutDeferred
-            ? "Approved. Payment couldn't go through; you can pay from this page."
+            ? tr("Approved. Payment couldn't go through; you can pay from this page.")
             : outcome.paidNow.minorUnits > 0
-              ? `Approved. ${formatMoney(outcome.paidNow)} paid to ${submission.creatorHandle}.`
-              : "Approved. Nothing to pay yet; pay for new views here when they come in.",
+              ? tr("Approved. {paidNow} paid to {creatorHandle}.", { paidNow: formatMoney(outcome.paidNow), creatorHandle: submission.creatorHandle })
+              : tr("Approved. Nothing to pay yet; pay for new views here when they come in."),
         ),
     });
   };
@@ -242,14 +242,14 @@ function SubmissionDetail({
       onSuccess: (outcome) =>
         setNotice(
           outcome.payoutDeferred
-            ? "Payment couldn't go through. Try again in a moment."
-            : `${formatMoney(outcome.paidNow)} paid to ${submission.creatorHandle}.`,
+            ? tr("Payment couldn't go through. Try again in a moment.")
+            : tr("{paidNow} paid to {creatorHandle}.", { paidNow: formatMoney(outcome.paidNow), creatorHandle: submission.creatorHandle }),
         ),
       onError: (error) =>
         setNotice(
           error instanceof Error
             ? error.message
-            : "Payment couldn't go through. Try again in a moment.",
+            : tr("Payment couldn't go through. Try again in a moment."),
         ),
     });
   };
@@ -271,13 +271,13 @@ function SubmissionDetail({
       } else {
         setNotice(
           outcome.message
-            ? `Views updated. ${outcome.message}`
-            : "Views updated.",
+            ? tr("Views updated. {message}", { message: outcome.message })
+            : tr("Views updated."),
         );
       }
     } catch (error) {
       setNotice(
-        error instanceof Error ? error.message : "Could not update views.",
+        error instanceof Error ? error.message : tr("Could not update views."),
       );
     }
   };
@@ -295,7 +295,7 @@ function SubmissionDetail({
             {campaignTitle ? ` · ${campaignTitle}` : ""}
           </p>
         </div>
-        <Badge tone={status.tone}>{status.label}</Badge>
+        <Badge tone={status.tone}>{tr(status.label)}</Badge>
       </div>
 
       {submission.status === "needs_changes" ? (
@@ -495,7 +495,7 @@ function SubmissionDetail({
                 <div className="flex items-center gap-3 rounded-xl bg-surface-raised p-3">
                   <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <p className="text-sm font-medium text-text">
-                      {formatMoney(quote.payNow)} unpaid
+                      {formatMoney(quote.payNow)} {tr("unpaid")}
                     </p>
                     <p className="text-xs text-text-muted">
                       {tr(
@@ -641,7 +641,7 @@ function SubmissionDetail({
           )}
         </p>
         <ChoiceChips
-          accessibilityLabel="How serious is the concern"
+          accessibilityLabel={tr("How serious is the concern")}
           choices={LEVELS}
           value={flagLevel}
           onChange={setFlagLevel}
@@ -819,7 +819,7 @@ function postViews({
   previewLoading?: boolean;
 }): { shown: boolean; count: number | null; detail: string; typedIn: boolean } {
   const detail = (source: string | null | undefined, at?: string) =>
-    `${source === "live" ? "views now" : source === "manual" ? "entered" : "synced"}${
+    `${source === "live" ? tr("views now") : source === "manual" ? tr("entered") : tr("synced")}${
       at && source !== "live" ? ` ${formatRelativeTime(at)}` : ""
     }`;
   if (showViews) {
@@ -985,17 +985,17 @@ function approvalMessage(
   quote: PayoutQuote | undefined,
 ): string {
   if (!quote)
-    return `${handle} will be paid for their verified views on this post.`;
+    return tr("{handle} will be paid for their verified views on this post.", { handle });
   if (quote.paused)
-    return `${handle}'s earnings are paused for review, so nothing is paid until the flag is cleared.`;
+    return tr("{handle}'s earnings are paused for review, so nothing is paid until the flag is cleared.", { handle });
   if (quote.rewardType === "fixed")
-    return `${handle} gets the fixed reward of ${formatMoney(quote.payNow)} now.`;
+    return tr("{handle} gets the fixed reward of {payNow} now.", { handle, payNow: formatMoney(quote.payNow) });
   if (quote.payNow.minorUnits === 0) {
-    return `No views have been counted yet, so nothing is paid now. Pay for views from this page once they're in.`;
+    return tr("No views have been counted yet, so nothing is paid now. Pay for views from this page once they're in.");
   }
-  return `${handle} gets ${formatMoney(quote.payNow)} now for ${formatCount(quote.views)} views at ${formatMoney(
+  return tr("{handle} gets {payNow} now for {views} views at {reward} per 1,000. Views after this are paid only when you pay for them.", { handle, payNow: formatMoney(quote.payNow), views: formatCount(quote.views), reward: formatMoney(
     quote.reward,
-  )} per 1,000. Views after this are paid only when you pay for them.`;
+  ) });
 }
 
 function Total({ label, value }: { label: string; value: string }) {
@@ -1083,7 +1083,7 @@ function EnterViewsModal({
           key={field.key}
           label={
             field.platform
-              ? `${platformLabel(field.platform)} views`
+              ? tr("{platform} views", { platform: platformLabel(field.platform) })
               : tr("Total views")
           }
           inputMode="numeric"
@@ -1117,10 +1117,10 @@ function Timeline({ history }: { history?: SubmissionHistory }) {
   const events = [
     ...history.revisions.map((revision, index) => ({
       at: revision.createdAt,
-      title: index === 0 ? "Submitted" : "Revision sent",
+      title: index === 0 ? tr("Submitted") : tr("Revision sent"),
       detail: [
         revision.posts.map((post) => platformLabel(post.platform)).join(", "),
-        revision.kind === "upload" ? "Uploaded a video" : "",
+        revision.kind === "upload" ? tr("Uploaded a video") : "",
       ]
         .filter(Boolean)
         .join(" · "),
@@ -1128,7 +1128,7 @@ function Timeline({ history }: { history?: SubmissionHistory }) {
     })),
     ...history.reviews.map((entry) => ({
       at: entry.createdAt,
-      title: DECISION_LABEL[entry.decision],
+      title: tr(DECISION_LABEL[entry.decision]),
       detail: undefined,
       note: entry.note,
     })),
@@ -1182,7 +1182,7 @@ function PerkSentCard({
               {
                 creator,
                 perk: perk.title,
-                views: perk.minViews?.toLocaleString(),
+                views: perk.minViews?.toLocaleString('en'),
               },
             )
           : tr(

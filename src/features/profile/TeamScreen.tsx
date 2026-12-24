@@ -112,7 +112,7 @@ function InviteCard() {
           options={ROLE_OPTIONS}
           value={role}
           onChange={setRole}
-          ariaLabel="Role"
+          ariaLabel={tr("Role")}
         />
       </div>
       <p className="text-xs text-text-muted">
@@ -175,11 +175,11 @@ function TeamRow({
 
   async function confirmRemove() {
     const ok = await confirm({
-      title: isYou ? "Leave this team?" : `Remove ${member.name}?`,
+      title: isYou ? tr("Leave this team?") : tr("Remove {name}?", { name: member.name }),
       message: isYou
-        ? "You will lose access to this organization."
-        : `${member.email || member.name} will lose access to this organization.`,
-      confirmLabel: isYou ? "Leave" : "Remove",
+        ? tr("You will lose access to this organization.")
+        : tr("{name} will lose access to this organization.", { name: member.email || member.name }),
+      confirmLabel: isYou ? tr("Leave") : tr("Remove"),
       tone: "danger",
     });
     if (ok) remove.mutate(member.id);
@@ -202,7 +202,7 @@ function TeamRow({
           tone={member.role === "Owner" ? "success" : "neutral"}
           className="shrink-0"
         >
-          {member.role}
+          {tr(member.role)}
         </Badge>
       </div>
       {canManage ? (

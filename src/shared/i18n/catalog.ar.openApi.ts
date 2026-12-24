@@ -82,7 +82,7 @@ export const arOpenApi: Record<string, string> = {
   'Requests (24h)': 'الطلبات (24 ساعة)',
   'Last used': 'آخر استخدام',
   'Status': 'الحالة',
-  'Active': 'نشط',
+  'Active': 'نشطة',
   'Requests': 'الطلبات',
   "{organization}'s integrations using this key stop working straight away. This cannot be undone.":
     'ستتوقف تكاملات {organization} التي تستخدم هذا المفتاح فورًا. لا يمكن التراجع عن ذلك.',
@@ -123,8 +123,8 @@ export const arOpenApi: Record<string, string> = {
   'Campaign published': 'نُشرت حملة',
   'Campaign closed': 'أُغلقت حملة',
   'New submission': 'مشاركة جديدة',
-  'Submission approved': 'قُبلت مشاركة',
-  'Submission rejected': 'رُفضت مشاركة',
+  'Submission approved': 'تم قبول المشاركة',
+  'Submission rejected': 'تم رفض المشاركة',
   'Views updated': 'تحدّثت المشاهدات',
   'Test event': 'حدث تجريبي',
 };

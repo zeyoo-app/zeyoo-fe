@@ -62,7 +62,7 @@ export function AdminWithdrawalsScreen() {
             setScope(value);
             setPage(1);
           }}
-          ariaLabel="Which withdrawals to show"
+          ariaLabel={tr("Which withdrawals to show")}
         />
       </div>
       <AsyncContent
@@ -173,7 +173,7 @@ function OpenQueue({ withdrawals }: { withdrawals: AdminWithdrawal[] }) {
                     <Badge tone="accent">{tr("Instant")}</Badge>
                   ) : null}
                   <Badge tone={TONE[withdrawal.status]}>
-                    {LABEL[withdrawal.status]}
+                    {tr(LABEL[withdrawal.status])}
                   </Badge>
                 </div>
                 {withdrawal.feeAmountMinor ? (
@@ -301,27 +301,27 @@ function History({ withdrawals }: { withdrawals: AdminWithdrawal[] }) {
       ),
     },
     {
-      header: "Amount",
+      header: tr("Amount"),
       cell: (withdrawal) =>
         formatMinor(withdrawal.amountMinor, withdrawal.currencyCode),
     },
     {
-      header: "Outcome",
+      header: tr("Outcome"),
       cell: (withdrawal) => (
-        <Badge tone={TONE[withdrawal.status]}>{LABEL[withdrawal.status]}</Badge>
+        <Badge tone={TONE[withdrawal.status]}>{tr(LABEL[withdrawal.status])}</Badge>
       ),
     },
     {
-      header: "Decided by",
+      header: tr("Decided by"),
       cell: (withdrawal) => withdrawal.decidedByEmail ?? "—",
     },
     {
-      header: "Decided",
+      header: tr("Decided"),
       cell: (withdrawal) =>
         withdrawal.decidedAt ? formatDateTime(withdrawal.decidedAt) : "—",
     },
     {
-      header: "Stripe transfer",
+      header: tr("Stripe transfer"),
       cell: (withdrawal) => (
         <span className="break-all font-mono text-xs text-text-muted">
           {withdrawal.transferId ?? "—"}

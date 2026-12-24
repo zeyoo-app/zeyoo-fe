@@ -118,7 +118,7 @@ export function BrandProfileScreen() {
               <Divider />
               <ListRow
                 title={tr("Team")}
-                subtitle={`${data.teamMembers.length} members`}
+                subtitle={data.teamMembers.length === 1 ? tr("1 member") : tr("{count} members", { count: data.teamMembers.length })}
                 leading={<RowIcon icon={Users} />}
                 onPress={() => router.push("/brand/team")}
               />

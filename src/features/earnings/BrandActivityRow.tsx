@@ -5,6 +5,7 @@ import { ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 import type { BrandLedgerEntry } from '@/shared/api';
 import { formatMoney } from '@/shared/money/money';
 import { formatRelativeTime } from '@/shared/format/relativeTime';
+import { tr } from '@/shared/i18n';
 
 /** A single brand wallet movement: what it was for, when, and the signed amount. */
 export function BrandActivityRow({ entry }: { entry: BrandLedgerEntry }) {
@@ -20,7 +21,7 @@ export function BrandActivityRow({ entry }: { entry: BrandLedgerEntry }) {
         )}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-[15px] text-text">{entry.description}</p>
+        <p className="text-[15px] text-text">{tr(entry.description)}</p>
         <p className="text-xs text-text-tertiary">{formatRelativeTime(entry.date)}</p>
       </div>
       <span className={isCredit ? 'font-numeric text-[15px] text-green-text' : 'font-numeric text-[15px] text-text'}>

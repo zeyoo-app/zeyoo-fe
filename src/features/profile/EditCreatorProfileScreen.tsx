@@ -67,7 +67,7 @@ function EditForm({ profile }: { profile: CreatorProfile }) {
       setError(
         reason instanceof Error
           ? reason.message
-          : "Could not save your profile. Please try again.",
+          : tr("Could not save your profile. Please try again."),
       );
     }
   }

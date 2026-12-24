@@ -18,7 +18,7 @@ import { useCooldown } from "./useCooldown";
 import { SocialAuthButtons } from "./SocialAuthButtons";
 import { StepCode } from "./StepCode";
 import { useSignIn } from "./hooks";
-import { tr } from "@/shared/i18n";
+import { getTranslationLocale, tr } from "@/shared/i18n";
 
 /**
  * Passwordless sign-in through an emailed or texted one-time code. It never creates
@@ -67,7 +67,7 @@ export function SignInScreen() {
     </>
   ) : accountMissing ? (
     <>
-      {tr("No account with this")} {isPhone ? "number" : "email"}.{" "}
+      {tr("No account with this")} {isPhone ? tr("number") : tr("email")}.{" "}
       <Link href="/sign-up" className="font-semibold underline">
         {tr("Create an account")}
       </Link>
@@ -75,7 +75,7 @@ export function SignInScreen() {
   ) : waitSeconds === null ? (
     error
   ) : remaining > 0 ? (
-    `Please wait ${remaining} ${remaining === 1 ? "second" : "seconds"} before requesting another code.`
+    tr("Please wait {remaining} {seconds} before requesting another code.", { remaining, seconds: remaining === 1 ? "second" : "seconds" })
   ) : null;
 
   const canContinue = isPhone ? isCompletePhone(phone) : email.includes("@");
@@ -118,10 +118,10 @@ export function SignInScreen() {
       {awaitingCode ? (
         <div className="flex flex-col gap-1.5 pt-2 pb-1">
           <h1 className="font-display text-2xl font-semibold text-text">
-            {tr("Verify your")} {isPhone ? tr("phone number") : "email"}
+            {tr("Verify your")} {isPhone ? tr("phone number") : tr("email")}
           </h1>
           <p className="text-[15px] text-text-muted">
-            {notice ??
+            {(getTranslationLocale() === "en" && notice) ||
               tr("We sent a 6-digit code to {value}.", {
                 value: isPhone ? normalizePhone(phone) : email.trim(),
               })}{" "}

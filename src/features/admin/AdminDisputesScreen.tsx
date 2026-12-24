@@ -26,6 +26,7 @@ import {
   isDisputeActive,
 } from "@/shared/disputes/presentation";
 import { tr } from "@/shared/i18n";
+import { dateLocale } from '@/shared/i18n';
 
 type Scope = "active" | "closed";
 
@@ -58,7 +59,7 @@ export function AdminDisputesScreen() {
           setScope(next);
           setSelectedId(null);
         }}
-        ariaLabel="Which disputes to show"
+        ariaLabel={tr("Which disputes to show")}
       />
       <AsyncContent
         isLoading={query.isLoading}
@@ -146,7 +147,7 @@ function DisputeListItem({
           ) : dispute.overdue ? (
             <Badge tone="warning">{tr("Overdue")}</Badge>
           ) : null}
-          <Badge tone={status.tone}>{status.label}</Badge>
+          <Badge tone={status.tone}>{tr(status.label)}</Badge>
         </div>
       </div>
       <p className="mt-1 truncate font-medium text-text">{dispute.title}</p>
@@ -155,7 +156,7 @@ function DisputeListItem({
           openedByName: dispute.openedByName,
           toLocaleDateString: new Date(
             dispute.responseDueAt,
-          ).toLocaleDateString(),
+          ).toLocaleDateString(dateLocale()),
         })}
       </p>
     </button>
@@ -167,22 +168,22 @@ function consequences(dispute: Dispute): { upheld: string; denied: string } {
   if (dispute.subjectType === "submission") {
     return {
       upheld:
-        "The submission is approved and the creator starts earning from its views.",
-      denied: "The rejection stands. Nothing else changes.",
+        tr("The submission is approved and the creator starts earning from its views."),
+      denied: tr("The rejection stands. Nothing else changes."),
     };
   }
   if (dispute.subjectType === "fraud_case") {
     return {
       upheld:
-        "The earnings review is cleared and the creator’s earnings resume.",
+        tr("The earnings review is cleared and the creator’s earnings resume."),
       denied:
-        "The review is confirmed and the creator earns nothing more on that campaign.",
+        tr("The review is confirmed and the creator earns nothing more on that campaign."),
     };
   }
   return {
     upheld:
-      "The dispute is closed in favour of the person who opened it. No automatic change.",
-    denied: "The dispute is closed without action. No automatic change.",
+      tr("The dispute is closed in favour of the person who opened it. No automatic change."),
+    denied: tr("The dispute is closed without action. No automatic change."),
   };
 }
 

@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useConfirm } from '@/design-system';
 import { useApi } from '@/shared/api';
 import { useAuthStore } from '@/shared/auth';
+import { tr } from '@/shared/i18n/translate';
 
 /**
  * Permanently deletes the signed-in account after an explicit confirmation, then
@@ -23,9 +24,9 @@ export function useDeleteAccount() {
   async function requestDeletion() {
     setError(null);
     const confirmed = await confirm({
-      title: 'Delete your account?',
-      message: 'This permanently erases your profile and sign-in details. It cannot be undone.',
-      confirmLabel: 'Delete account',
+      title: tr("Delete your account?"),
+      message: tr("This permanently erases your profile and sign-in details. It cannot be undone."),
+      confirmLabel: tr("Delete account"),
       tone: 'danger',
     });
     if (!confirmed) return;
@@ -35,7 +36,7 @@ export function useDeleteAccount() {
       signOut();
       router.replace('/sign-in');
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not delete your account.');
+      setError(cause instanceof Error ? cause.message : tr("Could not delete your account."));
     } finally {
       setIsDeleting(false);
     }

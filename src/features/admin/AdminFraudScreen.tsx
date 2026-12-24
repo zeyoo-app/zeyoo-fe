@@ -16,6 +16,7 @@ import {
   useAdminFraudCases,
 } from "@/shared/disputes/hooks";
 import { tr } from "@/shared/i18n";
+import { dateLocale } from '@/shared/i18n';
 
 type Filter = "open" | "all";
 
@@ -56,7 +57,7 @@ export function AdminFraudScreen() {
         options={FILTERS}
         value={filter}
         onChange={setFilter}
-        ariaLabel="Which reviews to show"
+        ariaLabel={tr("Which reviews to show")}
       />
       <AsyncContent
         isLoading={query.isLoading}
@@ -89,7 +90,7 @@ export function AdminFraudScreen() {
                       <Badge
                         tone={item.status === "open" ? "warning" : "neutral"}
                       >
-                        {STATUS_LABEL[item.status]}
+                        {tr(STATUS_LABEL[item.status])}
                       </Badge>
                     </div>
                   </div>
@@ -102,7 +103,7 @@ export function AdminFraudScreen() {
                     {tr("Flagged {toLocaleDateString}", {
                       toLocaleDateString: new Date(
                         item.createdAt,
-                      ).toLocaleDateString(),
+                      ).toLocaleDateString(dateLocale()),
                     })}
                   </p>
                   {item.status === "open" ? (

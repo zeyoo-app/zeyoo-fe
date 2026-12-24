@@ -93,6 +93,8 @@ export function useSetCampaignStatus(campaignId: string) {
       // Offers show whether the campaign is published.
       void queryClient.invalidateQueries({ queryKey: ['outreach', 'campaign', campaignId] });
       queryClient.invalidateQueries({ queryKey: queryKeys.brandCampaigns });
+      // A challenge starts and ends with its campaign.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.campaignChallenge(campaignId) });
     },
   });
 }

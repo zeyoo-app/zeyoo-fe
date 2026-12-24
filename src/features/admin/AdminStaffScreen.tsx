@@ -30,7 +30,7 @@ import { tr } from "@/shared/i18n";
 
 const ROLE_OPTIONS = STAFF_ROLES.map((role) => ({
   value: role,
-  label: STAFF_ROLE_LABEL[role],
+  label: tr(STAFF_ROLE_LABEL[role]),
 }));
 
 export function AdminStaffScreen() {
@@ -46,11 +46,11 @@ export function AdminStaffScreen() {
   const toggle = async (staff: AdminStaff) => {
     const deactivating = staff.status === "ACTIVE";
     const confirmed = await confirm({
-      title: deactivating ? "Remove staff access?" : "Restore staff access?",
+      title: deactivating ? tr("Remove staff access?") : tr("Restore staff access?"),
       message: deactivating
-        ? `${staff.email} will be signed out and can no longer sign in to the back office.`
-        : `${staff.email} will be able to sign in to the back office again.`,
-      confirmLabel: deactivating ? "Remove access" : "Restore access",
+        ? tr("{email} will be signed out and can no longer sign in to the back office.", { email: staff.email })
+        : tr("{email} will be able to sign in to the back office again.", { email: staff.email }),
+      confirmLabel: deactivating ? tr("Remove access") : tr("Restore access"),
       tone: deactivating ? "danger" : undefined,
     });
     if (confirmed)
@@ -62,11 +62,11 @@ export function AdminStaffScreen() {
     const confirmed = await confirm({
       title: tr("Make {email} {toLowerCase}?", {
         email: staff.email,
-        toLowerCase: STAFF_ROLE_LABEL[next].toLowerCase(),
+        toLowerCase: tr(STAFF_ROLE_LABEL[next]).toLowerCase(),
       }),
       message: tr(
         "{value} They're signed out and see the new access when they sign back in.",
-        { value: STAFF_ROLE_SUMMARY[next] },
+        { value: tr(STAFF_ROLE_SUMMARY[next]) },
       ),
       confirmLabel: tr("Change role"),
     });
@@ -75,7 +75,7 @@ export function AdminStaffScreen() {
 
   const columns: Column<AdminStaff>[] = [
     {
-      header: "Staff member",
+      header: tr("Staff member"),
       cell: (staff) => (
         <span className="font-medium">
           {staff.email}{" "}
@@ -86,7 +86,7 @@ export function AdminStaffScreen() {
       ),
     },
     {
-      header: "Role",
+      header: tr("Role"),
       cell: (staff) =>
         // Your own role and removed accounts are shown, not edited.
         staff.isYou || staff.status !== "ACTIVE" ? (
@@ -103,25 +103,25 @@ export function AdminStaffScreen() {
           >
             {ROLE_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
-                {option.label}
+                {tr(option.label)}
               </option>
             ))}
           </select>
         ),
     },
     {
-      header: "Access",
+      header: tr("Access"),
       cell: (staff) => (
         <Badge tone={staff.status === "ACTIVE" ? "success" : "danger"}>
           {staff.status === "ACTIVE" ? tr("Active") : tr("Removed")}
         </Badge>
       ),
     },
-    { header: "Added", cell: (staff) => formatDate(staff.createdAt) },
+    { header: tr("Added"), cell: (staff) => formatDate(staff.createdAt) },
     {
-      header: "Last sign-in",
+      header: tr("Last sign-in"),
       cell: (staff) =>
-        staff.lastSignInAt ? formatDate(staff.lastSignInAt) : "Never",
+        staff.lastSignInAt ? formatDate(staff.lastSignInAt) : tr("Never"),
     },
     {
       header: "",
@@ -175,7 +175,7 @@ export function AdminStaffScreen() {
           />
         </div>
         <p className="text-sm text-text">
-          <span className="font-medium">{STAFF_ROLE_LABEL[role]}:</span>{" "}
+          <span className="font-medium">{tr(STAFF_ROLE_LABEL[role])}:</span>{" "}
           <span className="text-text-muted">{STAFF_ROLE_SUMMARY[role]}</span>
         </p>
         <p className="text-xs text-text-muted">
@@ -203,7 +203,7 @@ export function AdminStaffScreen() {
           }
         >
           {tr("Give {toLowerCase} access", {
-            toLowerCase: STAFF_ROLE_LABEL[role].toLowerCase(),
+            toLowerCase: tr(STAFF_ROLE_LABEL[role]).toLowerCase(),
           })}
         </Button>
       </Card>

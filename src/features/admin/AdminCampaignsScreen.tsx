@@ -97,7 +97,7 @@ export function AdminCampaignsScreen() {
       header: "Status",
       cell: (campaign) => (
         <Badge tone={STATUS[campaign.status].tone}>
-          {STATUS[campaign.status].label}
+          {tr(STATUS[campaign.status].label)}
         </Badge>
       ),
     },

@@ -43,7 +43,7 @@ interface ImageUploadProps {
 export function ImageUpload({
   value,
   onChange,
-  label = "Upload image",
+  label = tr("Upload image"),
   height,
   dashed = false,
   radius = 14,

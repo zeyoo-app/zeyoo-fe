@@ -200,9 +200,9 @@ function IdeaItem({
   const copy = async () => {
     const text = [
       idea.title,
-      idea.hook && `Hook: ${idea.hook}`,
+      idea.hook && tr("Hook: {hook}", { hook: idea.hook }),
       ...points.map((point) => `- ${point}`),
-      idea.format && `Format: ${idea.format}`,
+      idea.format && tr("Format: {format}", { format: idea.format }),
     ]
       .filter(Boolean)
       .join("\n");

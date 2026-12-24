@@ -5,6 +5,7 @@ import { cn } from '@/design-system';
 import type { Money, StoreLocation } from '@/shared/api';
 import { tr } from '@/shared/i18n';
 import { formatMoney } from '@/shared/money/money';
+import { dateLocale } from '@/shared/i18n';
 
 /** "PERKS PLAN · $49 / month · Billed monthly" — a dark stage in both themes. */
 export function PerksPlanCard({ price }: { price: Money }) {
@@ -122,7 +123,7 @@ export function SummaryRow({ label, value }: { label: string; value: string }) {
 
 /** "Oct 31, 2026" in the page language. */
 export function formatDay(iso: string, withYear = true): string {
-  return new Date(iso).toLocaleDateString(undefined, {
+  return new Date(iso).toLocaleDateString(dateLocale(), {
     day: 'numeric',
     month: 'short',
     ...(withYear ? { year: 'numeric' } : {}),
@@ -130,7 +131,7 @@ export function formatDay(iso: string, withYear = true): string {
 }
 
 export function formatClock(iso: string): string {
-  return new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  return new Date(iso).toLocaleTimeString(dateLocale(), { hour: 'numeric', minute: '2-digit' });
 }
 
 /** "$49" rather than "$49.00" for round prices. */

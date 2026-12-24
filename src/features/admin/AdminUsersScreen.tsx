@@ -67,13 +67,13 @@ export function AdminUsersScreen() {
 
   const toggle = async (user: AdminUser) => {
     const suspending = user.status === "ACTIVE";
-    const who = user.email ?? user.phone ?? "This person";
+    const who = user.email ?? user.phone ?? tr("This person");
     const confirmed = await confirm({
-      title: suspending ? "Suspend this account?" : "Reactivate this account?",
+      title: suspending ? tr("Suspend this account?") : tr("Reactivate this account?"),
       message: suspending
-        ? `${who} will be unable to sign in until you reactivate them.`
-        : `${who} will be able to sign in again.`,
-      confirmLabel: suspending ? "Suspend" : "Reactivate",
+        ? tr("{who} will be unable to sign in until you reactivate them.", { who })
+        : tr("{who} will be able to sign in again.", { who }),
+      confirmLabel: suspending ? tr("Suspend") : tr("Reactivate"),
       tone: suspending ? "danger" : undefined,
     });
     if (confirmed) suspend.mutate({ userId: user.id, suspended: suspending });
@@ -81,7 +81,7 @@ export function AdminUsersScreen() {
 
   const columns: Column<AdminUser>[] = [
     {
-      header: "Person",
+      header: tr("Person"),
       cell: (user) => (
         <div className="min-w-0">
           <Link
@@ -99,17 +99,17 @@ export function AdminUsersScreen() {
         </div>
       ),
     },
-    { header: "Role", cell: (user) => USER_TYPE_LABEL[user.type] },
-    { header: "Organization", cell: (user) => user.organizationName ?? "—" },
+    { header: tr("Role"), cell: (user) => tr(USER_TYPE_LABEL[user.type]) },
+    { header: tr("Organization"), cell: (user) => user.organizationName ?? "—" },
     {
-      header: "Status",
+      header: tr("Status"),
       cell: (user) => (
         <Badge tone={USER_STATUS_TONE[user.status]}>
-          {user.status.toLowerCase()}
+          {tr(user.status.toLowerCase())}
         </Badge>
       ),
     },
-    { header: "Joined", cell: (user) => formatDate(user.createdAt) },
+    { header: tr("Joined"), cell: (user) => formatDate(user.createdAt) },
     {
       header: "",
       className: "text-end",
@@ -141,7 +141,7 @@ export function AdminUsersScreen() {
       />
       <div className="mb-4 flex flex-col gap-4">
         <TabBar
-          ariaLabel="Role"
+          ariaLabel={tr("Role")}
           tabs={TYPE_TABS}
           value={type}
           onChange={(value) => {

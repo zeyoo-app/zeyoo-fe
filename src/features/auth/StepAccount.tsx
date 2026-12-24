@@ -45,7 +45,7 @@ export function StepAccount({
         options={ROLE_OPTIONS}
         value={role}
         onChange={onRoleChange}
-        ariaLabel="Are you creating a Company or a Creator account?"
+        ariaLabel={tr("Are you creating a Company or a Creator account?")}
       />
 
       <div className="flex flex-col gap-2.5">

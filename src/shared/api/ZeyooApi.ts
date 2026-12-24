@@ -21,6 +21,8 @@ import type {
   NearbyFeed,
   NearbyRangeKm,
 } from './nearbyTypes';
+import type { ClippingApi } from './clippingApi';
+import type { GamificationApi } from './gamificationApi';
 import type {
   AdminApiKey,
   ApiAccessOverview,
@@ -138,6 +140,7 @@ import type {
   InviteTeamMemberInput,
   TeamRole,
   VideoContentType,
+  VideoPurpose,
   VideoUploadTicket,
   UploadedVideo,
   UpdateBrandProfileInput,
@@ -155,7 +158,7 @@ import type {
  * this contract, while features receive it through `useApi()` and never construct
  * their own transport.
  */
-export interface ZeyooApi {
+export interface ZeyooApi extends GamificationApi, ClippingApi {
   /** Drop in-memory credentials and account context when the session changes. */
   resetSession?(): void;
   /** Email a back-office sign-in code to a staff address (backend: POST /admin/auth/code). */
@@ -286,7 +289,7 @@ export interface ZeyooApi {
   /** Sends a revised post after the brand asked for changes. */
   resubmitSubmission(input: ResubmitInput): Promise<CreatorSubmission>;
   /** Reserves a direct-to-storage video upload; the bytes are PUT to `uploadUrl`. */
-  startVideoUpload(input: { contentType: VideoContentType; size: number }): Promise<VideoUploadTicket>;
+  startVideoUpload(input: { contentType: VideoContentType; size: number; purpose?: VideoPurpose }): Promise<VideoUploadTicket>;
   /** Confirms the bytes arrived; the returned URL can then be submitted as an upload. */
   completeVideoUpload(uploadId: string): Promise<UploadedVideo>;
 

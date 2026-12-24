@@ -16,7 +16,7 @@ import { StepHeader } from "./StepHeader";
 import { CHANNEL_NOUN, type AuthChannel } from "./channel";
 import { useSignIn } from "./hooks";
 import { clearSignUpHandoff, handedOffToSignUp } from "./signUpHandoff";
-import { tr } from "@/shared/i18n";
+import { getTranslationLocale, tr } from "@/shared/i18n";
 
 const TOTAL_STEPS = 3;
 
@@ -101,27 +101,27 @@ export function SignUpScreen() {
             ? undefined
             : awaitingCode
               ? tr("Verify your {value}", {
-                  value: isPhone ? tr("phone number") : "email",
+                  value: isPhone ? tr("phone number") : tr("email"),
                 })
-              : DETAILS_COPY[role].title
+              : tr(DETAILS_COPY[role].title)
         }
         subtitle={
           step === 1
             ? handoff
               ? tr(
                   "This {address} isn't registered yet. Choose an account type to create your account.",
-                  { address: CHANNEL_NOUN[handoff.channel].address },
+                  { address: tr(CHANNEL_NOUN[handoff.channel].address) },
                 )
               : tr("Get paid to create. Get campaigns done.")
             : awaitingCode
               ? tr("{value} Enter it below.", {
                   value:
-                    notice ??
+                    (getTranslationLocale() === "en" && notice) ||
                     tr("We sent a 6-digit code to {value}.", {
                       value: isPhone ? normalizePhone(phone) : email.trim(),
                     }),
                 })
-              : DETAILS_COPY[role].subtitle
+              : tr(DETAILS_COPY[role].subtitle)
         }
       />
 
