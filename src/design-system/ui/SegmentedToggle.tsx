@@ -36,7 +36,7 @@ export function SegmentedToggle<T extends string>({
             aria-selected={active}
             onClick={() => onChange(option.value)}
             className={cn(
-              'flex-1 rounded-lg px-4 py-2 text-sm font-medium transition-colors',
+              'flex-1 whitespace-nowrap rounded-lg px-2 py-2 text-sm sm:px-4 font-medium transition-colors',
               active ? 'bg-primary text-on-primary' : 'text-text-muted hover:text-text',
             )}
           >

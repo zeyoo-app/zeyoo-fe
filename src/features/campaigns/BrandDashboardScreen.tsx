@@ -61,7 +61,7 @@ export function BrandDashboardScreen({
                   <StatCard
                     key={stat.label}
                     value={stat.value}
-                    label={stat.label}
+                    label={tr(stat.label)}
                     caption={stat.caption}
                   />
                 ))}
@@ -71,14 +71,17 @@ export function BrandDashboardScreen({
                 <h2 className="mb-3 font-display text-lg font-semibold text-text">
                   {tr("Active campaigns")}
                 </h2>
+                {dashboard.activeCampaigns.length === 0 ? (
+                  <p className="text-sm text-text-muted">
+                    {tr("No active campaigns yet.")}
+                  </p>
+                ) : null}
                 <div className="grid gap-4 sm:grid-cols-2">
-                  {dashboard.activeCampaigns
-                    .filter((campaign) => campaign.kind !== "perk")
-                    .map((campaign) => (
-                      <CampaignCard
-                        key={campaign.id}
-                        campaign={campaign}
-                        href={`/brand/campaigns/${campaign.id}`}
+                  {dashboard.activeCampaigns.map((campaign) => (
+                    <CampaignCard
+                      key={campaign.id}
+                      campaign={campaign}
+                      href={`/brand/campaigns/${campaign.id}`}
                       />
                     ))}
                 </div>

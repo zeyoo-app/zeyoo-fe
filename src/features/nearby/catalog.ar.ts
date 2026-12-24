@@ -2,18 +2,19 @@
 export const nearbyAr: Record<string, string> = {
   'Nearby': 'بالقرب منك',
   'Campaigns from brands close to you, nearest first.': 'حملات من علامات تجارية قريبة منك، الأقرب أولاً.',
-  'Choose your home city': 'اختر مدينتك',
-  "We use your city's centre to find campaigns near you. We never see your exact location, and you can forget it at any time.":
-    'نستخدم وسط مدينتك للعثور على الحملات القريبة منك. لا نرى موقعك الدقيق أبداً، ويمكنك حذفه في أي وقت.',
-  'Home city': 'المدينة',
-  'Loading cities…': 'جارٍ تحميل المدن…',
-  'Choose your city': 'اختر مدينتك',
-  'Save city': 'حفظ المدينة',
+  'Where are you based?': 'أين تقيم؟',
+  'Choose your city, or your district for closer matches. We measure from its centre and never ask for your address. You can forget it at any time.':
+    'اختر مدينتك، أو حيّك لنتائج أقرب. نقيس المسافة من وسطه ولا نطلب عنوانك أبداً. يمكنك حذفه في أي وقت.',
+  'Home city or district': 'المدينة أو الحي',
+  'Search, e.g. Al Olaya or Jeddah': 'ابحث، مثلاً العليا أو جدة',
+  'No city or district found. Check the spelling, or try the nearest city.':
+    'لم نجد مدينة أو حياً بهذا الاسم. تحقق من الكتابة، أو جرّب أقرب مدينة.',
+  'Current': 'الحالي',
   'Cancel': 'إلغاء',
   'Near {city}': 'بالقرب من {city}',
   'Near the area you shared from the app': 'بالقرب من المنطقة التي شاركتها من التطبيق',
-  'Change city': 'تغيير المدينة',
-  'Use a city instead': 'استخدم مدينة بدلاً من ذلك',
+  'Change': 'تغيير',
+  'Choose a city or district instead': 'اختر مدينة أو حياً بدلاً من ذلك',
   'Forget my location': 'احذف موقعي',
   'Forget your location?': 'حذف موقعك؟',
   "We'll delete your saved city or area and stop nearby alerts. You can share it again later.":
@@ -34,7 +35,7 @@ export const nearbyAr: Record<string, string> = {
   'Nothing nearby yet': 'لا توجد حملات قريبة بعد',
   'No live campaigns within {distance} km. Try a wider distance or check back soon.':
     'لا توجد حملات نشطة ضمن {distance} كم. جرّب مسافة أوسع أو عُد لاحقاً.',
-  'Choose your home city to see nearby campaigns.': 'اختر مدينتك لرؤية الحملات القريبة.',
+  'Choose your city or district to see nearby campaigns.': 'اختر مدينتك أو حيّك لرؤية الحملات القريبة.',
   'Local only': 'محلية فقط',
   'Not in your area': 'ليست في منطقتك',
   'Where': 'الموقع',
@@ -42,11 +43,12 @@ export const nearbyAr: Record<string, string> = {
   'Not in your area. Only creators near one of these places can join.':
     'ليست في منطقتك. يمكن فقط لصنّاع المحتوى القريبين من أحد هذه المواقع الانضمام.',
   "You're in the area. Join within the next 15 minutes.": 'أنت ضمن المنطقة. انضم خلال الـ 15 دقيقة القادمة.',
-  'Choose your home city to check whether you can join.': 'اختر مدينتك للتحقق مما إذا كان بإمكانك الانضمام.',
-  'Choose city': 'اختر المدينة',
-  'Check my location': 'تحقق من موقعي',
-  "Your city is outside this campaign's area. {count} checks left today.":
-    'مدينتك خارج منطقة هذه الحملة. تبقّى لك {count} محاولات اليوم.',
+  "You're in the area. Submit your post within the next 15 minutes, or check again when it's ready.":
+    'أنت ضمن المنطقة. أرسل منشورك خلال الـ 15 دقيقة القادمة، أو تحقق مجدداً عندما يصبح جاهزاً.',
+  'Choose your city or district to check whether you can join.': 'اختر مدينتك أو حيّك للتحقق مما إذا كان بإمكانك الانضمام.',
+  'Choose': 'اختر',
+  'Check my area': 'تحقق من منطقتي',
+  "{area} is outside this campaign's area.": '{area} خارج منطقة هذه الحملة.',
   // Brand: the "Where" step
   'Optional: pin the campaign to your branches so nearby creators find it first.':
     'اختياري: اربط الحملة بفروعك ليجدها صنّاع المحتوى القريبون أولاً.',

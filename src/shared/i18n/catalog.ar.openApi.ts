@@ -63,6 +63,7 @@ export const arOpenApi: Record<string, string> = {
   'Filter deliveries': 'تصفية عمليات الإرسال',
   'No deliveries yet': 'لا توجد عمليات إرسال بعد',
   'Events sent to your endpoints show up here.': 'تظهر هنا الأحداث المرسلة إلى نقاط الاستقبال.',
+  '1 attempt': 'محاولة واحدة',
   '{count} attempts': '{count} محاولات',
   'Newer': 'الأحدث',
   'Older': 'الأقدم',

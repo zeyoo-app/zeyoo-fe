@@ -75,6 +75,8 @@ export function AdminSignInScreen() {
     }
   }
 
+  const canContinue = email.includes("@") && !isPending && remaining === 0;
+
   const emailError =
     waitSeconds === null
       ? error
@@ -104,7 +106,14 @@ export function AdminSignInScreen() {
           />
         </>
       ) : (
-        <>
+        <form
+          className="flex flex-col gap-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (canContinue)
+              void sendCode().then((sent) => sent && setAwaitingCode(true));
+          }}
+        >
           <Field
             label={tr("Work email")}
             type="email"
@@ -114,16 +123,10 @@ export function AdminSignInScreen() {
             onChange={(event) => setEmail(event.target.value)}
             error={emailError ?? undefined}
           />
-          <Button
-            loading={isPending}
-            disabled={!email.includes("@") || isPending || remaining > 0}
-            onClick={async () => {
-              if (await sendCode()) setAwaitingCode(true);
-            }}
-          >
+          <Button type="submit" loading={isPending} disabled={!canContinue}>
             {tr("Continue")}
           </Button>
-        </>
+        </form>
       )}
     </AuthShell>
   );

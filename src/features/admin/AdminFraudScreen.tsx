@@ -84,7 +84,7 @@ export function AdminFraudScreen() {
                     </div>
                     <div className="flex gap-2">
                       <Badge tone={LEVEL_TONE[item.level]}>
-                        {item.level} concern
+                        {tr(`${item.level} concern`)}
                       </Badge>
                       <Badge
                         tone={item.status === "open" ? "warning" : "neutral"}

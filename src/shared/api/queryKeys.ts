@@ -16,6 +16,7 @@ export const queryKeys = {
   payoutPreview: (submissionId: string) => ['submissions', submissionId, 'payout-preview'] as const,
   discoverCampaigns: ['discover', 'campaigns'] as const,
   cities: ['nearby', 'cities'] as const,
+  areaSearch: (query: string, language: string) => ['area-search', language, query] as const,
   myLocation: ['nearby', 'my-location'] as const,
   nearbyCampaigns: (rangeKm: number, kind: string) => ['nearby', 'campaigns', rangeKm, kind] as const,
   campaignPlaces: (campaignId: string) => ['campaigns', campaignId, 'places'] as const,

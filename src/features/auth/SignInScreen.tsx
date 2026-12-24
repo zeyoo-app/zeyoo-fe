@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { Button, Field } from "@/design-system";
+import { useApi } from "@/shared/api";
 import { isCompletePhone, normalizePhone } from "@/shared/format/phone";
 
 import { AuthTopShell, OrDivider } from "./AuthShell";
@@ -25,6 +26,7 @@ import { tr } from "@/shared/i18n";
  * what was typed already filled in.
  */
 export function SignInScreen() {
+  const api = useApi();
   const router = useRouter();
   const {
     requestCode,
@@ -78,6 +80,14 @@ export function SignInScreen() {
 
   const canContinue = isPhone ? isCompletePhone(phone) : email.includes("@");
 
+  async function usesSso(address: string): Promise<boolean> {
+    try {
+      return (await api.discoverSso(address.toLowerCase())).sso;
+    } catch {
+      return false;
+    }
+  }
+
   async function submitIdentifier() {
     const value = isPhone ? normalizePhone(phone) : email.trim();
     const result = isPhone
@@ -86,6 +96,12 @@ export function SignInScreen() {
     if (result === "sent") {
       setAwaitingCode(true);
     } else if (result === "account_missing") {
+      // A first-time teammate has no account until SSO creates it, so don't offer sign-up.
+      if (!isPhone && (await usesSso(value))) {
+        setRedirecting(true);
+        router.push(`/sign-in/sso?email=${encodeURIComponent(value)}`);
+        return;
+      }
       handOffToSignUp({ channel, value });
       setRedirecting(true);
       router.push("/sign-up");

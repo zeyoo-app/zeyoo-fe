@@ -31,6 +31,8 @@
 }
 
 :root.dark {
+  /* Native scrollbars and form controls follow the theme too. */
+  color-scheme: dark;
   --bg: #0e0f10;
   --surface: #16181a;
   --surface-raised: #1e2124;

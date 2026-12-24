@@ -58,3 +58,13 @@ export function threadSummary(thread: OutreachThread, viewer: 'BRAND' | 'CREATOR
     ? tr('Your answer is needed: {terms}', { terms: termsLabel(thread.campaign, offer) })
     : tr('Waiting for their answer: {terms}', { terms: termsLabel(thread.campaign, offer) });
 }
+
+/** Open while the creator can still act: answer, wait for an answer, or join on agreed terms. */
+export function isOpenOffer(thread: OutreachThread): boolean {
+  return thread.status === 'PENDING' && thread.campaign.status !== 'CLOSED';
+}
+
+/** Agreed, but the creator can't join until the brand publishes the campaign. */
+export function isWaitingForPublish(thread: OutreachThread): boolean {
+  return thread.agreedTerms !== null && thread.status === 'PENDING' && thread.campaign.status === 'DRAFT';
+}

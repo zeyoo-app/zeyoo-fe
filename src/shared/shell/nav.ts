@@ -1,4 +1,4 @@
-import { Compass, Home, ListChecks, MapPin, Megaphone, User, Users, Wallet } from 'lucide-react';
+import { Compass, Home, ListChecks, Mail, MapPin, Megaphone, User, Users, Wallet } from 'lucide-react';
 
 import type { Role } from '@/shared/api';
 
@@ -15,6 +15,7 @@ const BRAND_NAV: NavItem[] = [
 const CREATOR_NAV: NavItem[] = [
   { href: '/creator/discover', label: 'Discover', icon: Compass },
   { href: '/creator/nearby', label: 'Nearby', icon: MapPin },
+  { href: '/creator/offers', label: 'Offers', icon: Mail },
   { href: '/creator/submissions', label: 'Submissions', icon: ListChecks },
   { href: '/creator/wallet', label: 'Wallet', icon: Wallet },
   { href: '/creator/profile', label: 'Profile', icon: User },

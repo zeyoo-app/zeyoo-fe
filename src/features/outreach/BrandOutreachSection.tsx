@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { Badge, Button, Card } from '@/design-system';
 import { tr, useI18n } from '@/shared/i18n';
 
-import { dateTimeLabel, THREAD_STATUS_LABEL, threadSummary } from './format';
+import { dateTimeLabel, isWaitingForPublish, THREAD_STATUS_LABEL, threadSummary } from './format';
 import { useCampaignOutreach, useSendFollowUp } from './hooks';
 
 /** Creators invited to the campaign and where each negotiation stands. */
@@ -19,10 +19,18 @@ export function BrandOutreachSection({ campaignId }: { campaignId: string }) {
   const [now] = useState(() => Date.now());
   const list = (threads.data ?? []).filter((thread) => thread.offers.length > 0);
   if (list.length === 0) return null;
+  const waiting = list.filter(isWaitingForPublish).length;
 
   return (
     <section className="flex flex-col gap-3">
       <h2 className="font-display text-lg font-semibold text-text">{tr('Offers to creators')}</h2>
+      {waiting > 0 ? (
+        <Card className="border-primary/40 bg-primary/5 p-4 text-sm text-text">
+          {tr('Creators who agreed terms and are waiting: {count}. They can join once you publish this campaign.', {
+            count: waiting,
+          })}
+        </Card>
+      ) : null}
       {list.map((thread) => {
         const canFollowUp =
           thread.nextFollowUpAt !== null && new Date(thread.nextFollowUpAt).getTime() <= now;

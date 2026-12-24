@@ -1,10 +1,10 @@
 import { SESSION_EXPIRED_EVENT, STAFF_SESSION_EXPIRED_EVENT } from '../auth/sessionEvents';
-import type { Money } from '../money/money';
+import { formatCount, formatMoney, type Money } from '../money/money';
 import type { ZeyooApi } from './ZeyooApi';
 import type { AdminOutreachMessage, InviteOutcome, MutedBrand, OutreachQuota, OutreachSettings, OutreachThread } from './outreach';
 import { readServerSentEvents } from '../ai/sse';
 import { ApiError } from './errors';
-import type { CampaignPlace, CampaignPlaces, City, LocalCheckResult, MyLocation, NearbyRangeKm } from './nearbyTypes';
+import type { AreaMatch, CampaignPlace, CampaignPlaces, City, LocalCheckResult, MyLocation, NearbyRangeKm } from './nearbyTypes';
 import type { OrganizationSso, SsoDiscovery } from './ssoTypes';
 import type {
   AdminApiKey,
@@ -457,13 +457,20 @@ export function createBackendApi(baseUrl: string, channel: SessionChannel = APP_
       return mapSession(await request<BackendAccount>('GET', '/me'));
     },
     async getBrandDashboard() {
-      const campaigns = await listBrandCampaigns();
-      const active = campaigns.filter((campaign) => campaign.status === 'live');
+      // The two totals are extra: if they fail, the dashboard still loads and shows a dash.
+      const organization = await currentOrganizationId();
+      const [campaigns, performance] = await Promise.all([
+        listBrandCampaigns(),
+        request<{ totalViews: number; paid: { currencyCode: string; amountMinor: number }[] }>('GET', `/organizations/${organization}/performance`).catch(() => null),
+      ]);
+      // The dashboard's Cash tab: Perk campaigns have their own tab and figures.
+      const cash = campaigns.filter((campaign) => campaign.kind !== 'perk');
+      const active = cash.filter((campaign) => campaign.status === 'live');
       return { greetingName: organizationName, stats: [
         { value: String(active.length), label: 'Active Campaigns' },
-        { value: String(campaigns.reduce((sum, campaign) => sum + campaign.pendingSubmissionCount, 0)), label: 'Pending Submissions' },
-        { value: '0', label: 'Total Verified Views' },
-        { value: '$0', label: 'Creator Rewards Paid' },
+        { value: String(cash.reduce((sum, campaign) => sum + campaign.pendingSubmissionCount, 0)), label: 'Pending Submissions' },
+        { value: performance ? formatCount(performance.totalViews) : '—', label: 'Total Verified Views' },
+        { value: performance ? formatPaid(performance.paid) : '—', label: 'Creator Rewards Paid' },
       ], activeCampaigns: active };
     },
     getBrandCampaigns: listBrandCampaigns,
@@ -549,8 +556,12 @@ export function createBackendApi(baseUrl: string, channel: SessionChannel = APP_
       return { status: 'confirm', url: result.confirmUrl };
     },
     async getCities() { return request<City[]>('GET', '/nearby/cities'); },
+    async searchAreas(query, language, session) {
+      const found = await request<{ provider: 'GOOGLE' | 'LIST'; results: AreaMatch[] }>('GET', `/nearby/areas?${new URLSearchParams({ q: query, lang: language, session })}`);
+      return { provider: found.provider === 'GOOGLE' ? 'google' : 'list', results: found.results };
+    },
     async getMyLocation() { return mapMyLocation(await request<BackendMyLocation>('GET', '/me/location')); },
-    async setHomeCity(cityId, settings) { return mapMyLocation(await request<BackendMyLocation>('PUT', '/me/location', { source: 'CITY', cityId, ...settings })); },
+    async setHomeArea({ cityId, placeId }, session, settings) { return mapMyLocation(await request<BackendMyLocation>('PUT', '/me/location', { source: 'CITY', ...(placeId ? { placeId, session } : { cityId }), ...settings })); },
     async updateLocationSettings(settings) { return mapMyLocation(await request<BackendMyLocation>('PATCH', '/me/location', settings)); },
     async forgetMyLocation() { await request<void>('DELETE', '/me/location'); },
     async getNearbyCampaigns({ rangeKm, kind }) {
@@ -686,7 +697,7 @@ export function createBackendApi(baseUrl: string, channel: SessionChannel = APP_
     async updateCampaign({ campaignId, title, brief, goals, audience, contentRules, hashtags, mentions, endDate, localOnly }) {
       const value = await request<BackendCampaign>('PATCH', `/campaigns/${campaignId}`, {
         title: title?.trim(), description: brief?.trim(), goals: goals?.trim(), audience: audience?.trim(),
-        guidelines: contentRules ? serializeGuidelines({ contentRules, hashtags: [], mentions: [], disclosureRequired: true }) : undefined,
+        guidelines: contentRules ? serializeGuidelines({ contentRules, hashtags: [], mentions: [] }) : undefined,
         hashtags, mentions, endDate, localOnly,
       });
       return mapCampaign(value, value.organization?.name ?? 'Brand');
@@ -1092,7 +1103,7 @@ function mapCampaign(value: BackendCampaign, brandName: string): Campaign {
     perCreatorCap: { minorUnits: value.maxRewardPerCreatorAmount ?? budgetAmount, currency },
     status: value.status === 'PUBLISHED' ? 'live' : value.status === 'PAUSED' ? 'paused' : value.status === 'CLOSED' ? 'closed' : 'draft',
     brief: value.description,
-    requirements: { hashtags: value.hashtags ?? [], mentions: value.mentions ?? [], contentRules: parseGuidelines(value.guidelines), disclosureRequired: true },
+    requirements: { hashtags: value.hashtags ?? [], mentions: value.mentions ?? [], contentRules: parseGuidelines(value.guidelines) },
     submissionCount: value.submissionCount ?? 0,
     pendingSubmissionCount: value.pendingSubmissionCount ?? 0,
     referenceMaterials: (value.referenceMaterials ?? []).map((material, index) => ({ id: `${value.id}-${index}`, name: material.name, url: material.url })),
@@ -1631,4 +1642,10 @@ interface BackendCommunitySubmission {
   creator: { displayName: string; username: string | null; avatarUrl: string | null } | null;
   posts: { platform: string; url: string }[];
   views: number;
+}
+
+/** Paid totals, one amount per currency in use. */
+function formatPaid(paid: { currencyCode: string; amountMinor: number }[]): string {
+  if (paid.length === 0) return formatMoney({ minorUnits: 0, currency: 'USD' });
+  return paid.map((item) => formatMoney({ minorUnits: item.amountMinor, currency: item.currencyCode })).join(' + ');
 }

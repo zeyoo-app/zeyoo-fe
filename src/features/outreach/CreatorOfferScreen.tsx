@@ -6,7 +6,7 @@ import { AsyncContent, Button, Card, PageHeader, useConfirm } from '@/design-sys
 import type { OutreachMessage } from '@/shared/api';
 import { tr } from '@/shared/i18n';
 
-import { threadSummary } from './format';
+import { isOpenOffer, isWaitingForPublish, threadSummary } from './format';
 import {
   useMuteBrand,
   useMyOffer,
@@ -84,7 +84,13 @@ export function CreatorOfferScreen({ invitationId }: { invitationId: string }) {
                 respond.mutate({ invitationId, offerId: thread.currentOffer!.id, ...input })
               }
             />
-            {thread.agreedTerms && thread.status === 'PENDING' ? (
+            {isWaitingForPublish(thread) ? (
+              <Card className="text-sm text-text">
+                {tr('You agreed terms. {brand} hasn’t published this campaign yet. We’ll let you know when you can join.', {
+                  brand: thread.organization.name,
+                })}
+              </Card>
+            ) : thread.agreedTerms && isOpenOffer(thread) ? (
               <Card className="flex items-center justify-between gap-3">
                 <p className="text-sm text-text">{tr('You agreed terms. Join the campaign to start posting.')}</p>
                 <Button size="sm" fullWidth={false} href={`/creator/campaigns/${thread.campaign.id}`}>

@@ -8,6 +8,21 @@ export type NearbyRangeKm = (typeof NEARBY_RANGES_KM)[number];
 export const PLACE_RADII_KM = [1, 5, 10, 25, 50] as const;
 export const MAX_CAMPAIGN_PLACES = 20;
 
+/** A city or district found by name; exactly one id is set. */
+export interface AreaMatch {
+  cityId: string | null;
+  placeId: string | null;
+  name: string;
+  detail: string;
+}
+
+export interface AreaResults {
+  /** Google's results must carry its name; `list` is our own list of cities. */
+  provider: 'google' | 'list';
+  results: AreaMatch[];
+}
+
+/** A home city or district. */
 export interface City {
   id: string;
   nameEn: string;
@@ -15,7 +30,7 @@ export interface City {
   countryCode: string;
 }
 
-/** What the server keeps of where the creator is: a coarse cell or a home city. */
+/** What the server keeps of where the creator is: a coarse cell or a home city or district. */
 export interface MyLocation {
   saved: boolean;
   source: 'device' | 'city' | null;

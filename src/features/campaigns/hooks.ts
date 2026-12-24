@@ -90,6 +90,8 @@ export function useSetCampaignStatus(campaignId: string) {
     mutationFn: (status: CampaignStatus) => api.setCampaignStatus({ campaignId, status }),
     onSuccess: (updated: Campaign) => {
       queryClient.setQueryData(queryKeys.campaign(campaignId), updated);
+      // Offers show whether the campaign is published.
+      void queryClient.invalidateQueries({ queryKey: ['outreach', 'campaign', campaignId] });
       queryClient.invalidateQueries({ queryKey: queryKeys.brandCampaigns });
     },
   });

@@ -28,7 +28,7 @@ import {
   useConfirm,
   type MenuAction,
 } from "@/design-system";
-import type { Campaign, FraudCase, Submission } from "@/shared/api";
+import { errorCodeOf, type Campaign, type FraudCase, type Submission } from "@/shared/api";
 import {
   formatCampaignReward,
   formatCount,
@@ -44,6 +44,7 @@ import {
   RiskAlertsBanner,
 } from "./CampaignBudgetAndRisk";
 import { CampaignCover } from "./CampaignCover";
+import { FundingDialog } from "./CreateCampaignScreen";
 import { SUBMISSION_STATUS } from "./SubmissionDetailScreen";
 import {
   CampaignAboutSection,
@@ -141,6 +142,7 @@ function CampaignDetail({
   const openDispute = useOpenDispute();
   const [reporting, setReporting] = useState(false);
   const [moving, setMoving] = useState(false);
+  const [funding, setFunding] = useState(false);
   const [problem, setProblem] = useState("");
 
   const closeCampaign = async () => {
@@ -250,7 +252,13 @@ function CampaignDetail({
               size="sm"
               fullWidth={false}
               loading={setStatus.isPending}
-              onClick={() => setStatus.mutate("live")}
+              onClick={() =>
+                setStatus.mutate("live", {
+                  onError: (error) => {
+                    if (errorCodeOf(error) === "CAMPAIGN_NOT_FUNDED") setFunding(true);
+                  },
+                })
+              }
             >
               {tr("Publish")}
             </Button>
@@ -272,6 +280,21 @@ function CampaignDetail({
           <Badge tone="warning">{tr("Paused")}</Badge>
         ) : null}
       </div>
+      {setStatus.error && errorCodeOf(setStatus.error) !== "CAMPAIGN_NOT_FUNDED" ? (
+        <p className="mb-3 text-xs text-danger" role="alert">
+          {setStatus.error instanceof Error
+            ? setStatus.error.message
+            : tr("Could not update the campaign.")}
+        </p>
+      ) : null}
+      {funding ? (
+        <FundingDialog
+          campaign={campaign}
+          onClose={() => setFunding(false)}
+          onViewDraft={() => setFunding(false)}
+          onPublished={() => setFunding(false)}
+        />
+      ) : null}
       {publishPerk.error ? (
         <p className="mb-3 text-xs text-danger">
           {publishPerk.error instanceof Error
@@ -526,7 +549,7 @@ function EarningsReviews({
           <Card key={item.id} className="flex flex-col gap-2 p-4">
             <div className="flex items-center justify-between gap-3">
               <p className="font-medium text-text">{item.creatorName}</p>
-              <Badge tone={LEVEL_TONE[item.level]}>{item.level} concern</Badge>
+              <Badge tone={LEVEL_TONE[item.level]}>{tr(`${item.level} concern`)}</Badge>
             </div>
             <p className="text-sm text-text-muted">
               {CASE_STATUS[item.status].label}. {CASE_STATUS[item.status].hint}
