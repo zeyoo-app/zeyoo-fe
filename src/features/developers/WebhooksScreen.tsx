@@ -309,7 +309,9 @@ function DeliveriesSection() {
                       <span className="block truncate text-sm font-medium text-text">{eventLabel(delivery.eventType)}</span>
                       <span className="block truncate text-xs text-text-muted">
                         {formatDateTime(delivery.createdAt)} ·{" "}
-                        {tr("{count} attempts", { count: delivery.attempts })}
+                        {delivery.attempts === 1
+                          ? tr("1 attempt")
+                          : tr("{count} attempts", { count: delivery.attempts })}
                         {delivery.responseStatus ? ` · HTTP ${delivery.responseStatus}` : ""}
                       </span>
                     </span>

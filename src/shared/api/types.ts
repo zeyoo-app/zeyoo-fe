@@ -90,7 +90,6 @@ export interface CampaignRequirements {
   mentions: string[];
   /** Free-form must-follow rules, e.g. "Show the product in the first 3 seconds". */
   contentRules: string[];
-  disclosureRequired: boolean;
   notes?: string;
 }
 

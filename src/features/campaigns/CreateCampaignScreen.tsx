@@ -302,7 +302,6 @@ export function CreateCampaignScreen({
         hashtags: appendTags(hashtags, hashtagDraft, "#"),
         mentions: appendTags(mentions, mentionDraft, "@"),
         contentRules,
-        disclosureRequired: true,
       },
       referenceMaterials: parseReferences(references),
       localOnly: localOnly && places.length > 0,
@@ -1380,7 +1379,8 @@ function Chips({ items }: { items: string[] }) {
 type FundingStep = "confirm" | "processing" | "pending" | "failed";
 type PayMethod = "wallet" | "card";
 
-function FundingDialog({
+/** Pays a draft's budget and publishes it, from the wizard or later from the campaign page. */
+export function FundingDialog({
   campaign,
   onClose,
   onViewDraft,

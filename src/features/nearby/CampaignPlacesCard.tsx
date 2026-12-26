@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { CheckCircle2, MapPin } from "lucide-react";
 
@@ -7,21 +8,30 @@ import { Button, Card } from "@/design-system";
 import type { Campaign } from "@/shared/api";
 import { tr } from "@/shared/i18n";
 
-import { radiusLabel } from "./format";
+import { cityName, radiusLabel } from "./format";
 import { useCampaignPlaces, useCheckLocalAccess, useMyLocation } from "./hooks";
 
 /**
  * Where a campaign happens, and for a Local-only one whether the creator can join. On
- * the web the check uses the creator's home city; it must pass shortly before joining.
+ * the web the check uses the creator's home city or district; it must pass shortly before joining.
  */
 export function CampaignPlacesCard({ campaign }: { campaign: Campaign }) {
   const places = useCampaignPlaces(campaign.id);
   const location = useMyLocation();
   const check = useCheckLocalAccess();
 
+  // Once a passed check runs out, offer the check again.
+  const { reset } = check;
+  const validUntil = check.data?.validUntil;
+  useEffect(() => {
+    if (!validUntil) return;
+    const timer = window.setTimeout(reset, new Date(validUntil).getTime() - Date.now());
+    return () => window.clearTimeout(timer);
+  }, [validUntil, reset]);
+
   if (!places.data || places.data.places.length === 0) return null;
   const { localOnly, inArea } = places.data;
-  const hasCity = location.data?.source === "city";
+  const home = location.data?.source === "city" ? location.data.city : null;
   const result = check.data;
 
   return (
@@ -54,31 +64,33 @@ export function CampaignPlacesCard({ campaign }: { campaign: Campaign }) {
           {result?.passed ? (
             <p className="flex items-center gap-2 text-sm text-green-text">
               <CheckCircle2 className="size-4" aria-hidden />
-              {tr("You're in the area. Join within the next 15 minutes.")}
+              {campaign.kind === "perk"
+                ? tr("You're in the area. Join within the next 15 minutes.")
+                : tr(
+                    "You're in the area. Submit your post within the next 15 minutes, or check again when it's ready.",
+                  )}
             </p>
-          ) : !hasCity ? (
+          ) : !home ? (
             <p className="text-sm text-text-muted">
-              {tr("Choose your home city to check whether you can join.")}{" "}
-              <Link href="/creator/nearby" className="font-medium text-green-text underline">
-                {tr("Choose city")}
-              </Link>
+              {tr("Choose your city or district to check whether you can join.")}{" "}
+              <AreaLink label={tr("Choose")} />
+            </p>
+          ) : inArea === false || result ? (
+            // The check would use this same area, so it could only use up an attempt.
+            <p className="text-sm text-text-muted">
+              {tr("{area} is outside this campaign's area.", { area: cityName(home) })}{" "}
+              <AreaLink label={tr("Change")} />
             </p>
           ) : (
             <div className="flex flex-wrap items-center gap-3">
               <Button
                 size="sm"
+                fullWidth={false}
                 loading={check.isPending}
                 onClick={() => check.mutate(campaign.id)}
               >
-                {tr("Check my location")}
+                {tr("Check my area")}
               </Button>
-              {result && !result.passed ? (
-                <p className="text-sm text-danger">
-                  {tr("Your city is outside this campaign's area. {count} checks left today.", {
-                    count: result.attemptsLeft,
-                  })}
-                </p>
-              ) : null}
               {check.error instanceof Error ? (
                 <p className="text-sm text-danger">{check.error.message}</p>
               ) : null}
@@ -87,5 +99,13 @@ export function CampaignPlacesCard({ campaign }: { campaign: Campaign }) {
         </div>
       ) : null}
     </Card>
+  );
+}
+
+function AreaLink({ label }: { label: string }) {
+  return (
+    <Link href="/creator/nearby" className="font-medium text-green-text underline">
+      {label}
+    </Link>
   );
 }

@@ -211,10 +211,8 @@ export function AdminUserDetailScreen({ userId }: { userId: string }) {
                         className="flex items-center justify-between gap-3 p-4"
                       >
                         <p className="text-sm text-text">
-                          {tr("{campaignTitle} · {toLowerCase} concern", {
-                            campaignTitle: item.campaignTitle,
-                            toLowerCase: item.level.toLowerCase(),
-                          })}
+                          {item.campaignTitle} ·{" "}
+                          {tr(`${item.level.toLowerCase()} concern`)}
                         </p>
                         <Badge
                           tone={item.status === "OPEN" ? "warning" : "neutral"}

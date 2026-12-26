@@ -11,6 +11,8 @@ import type {
 import type { Money } from '../money/money';
 import type { OrganizationSso, SaveSsoConnectionInput, SsoDiscovery, SsoOrgRole } from './ssoTypes';
 import type {
+  AreaMatch,
+  AreaResults,
   CampaignPlace,
   CampaignPlaces,
   City,
@@ -226,16 +228,18 @@ export interface ZeyooApi {
   // Nearby campaigns
   /** Home cities a creator can pick (backend: GET /nearby/cities). */
   getCities(): Promise<City[]>;
+  /** Cities and districts by name; `session` is one UUID per choice (Google billing). */
+  searchAreas(query: string, language: 'en' | 'ar', session: string): Promise<AreaResults>;
   getMyLocation(): Promise<MyLocation>;
-  /** Saves a home city; the web never sends a device location. */
-  setHomeCity(cityId: string, settings?: { rangeKm?: NearbyRangeKm; alertsEnabled?: boolean }): Promise<MyLocation>;
+  /** Saves a home city or district; the web never sends a device location. */
+  setHomeArea(area: Pick<AreaMatch, 'cityId' | 'placeId'>, session: string, settings?: { rangeKm?: NearbyRangeKm; alertsEnabled?: boolean }): Promise<MyLocation>;
   updateLocationSettings(settings: { rangeKm?: NearbyRangeKm; alertsEnabled?: boolean }): Promise<MyLocation>;
   /** "Forget my location" (backend: DELETE /me/location). */
   forgetMyLocation(): Promise<void>;
   getNearbyCampaigns(options: { rangeKm?: NearbyRangeKm; kind: DiscoverKind }): Promise<NearbyFeed>;
   getCampaignPlaces(campaignId: string): Promise<CampaignPlaces>;
   replaceCampaignPlaces(campaignId: string, places: CampaignPlace[]): Promise<CampaignPlaces>;
-  /** Local-only join check against the creator's home city. */
+  /** Local-only join check against the creator's home city or district. */
   checkLocalAccess(campaignId: string): Promise<LocalCheckResult>;
 
   // Perks: creators

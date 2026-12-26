@@ -140,7 +140,6 @@ export function CreatePerkCampaignScreen() {
           hashtags: appendTags(hashtags, hashtagDraft, "#"),
           mentions: appendTags(mentions, mentionDraft, "@"),
           contentRules,
-          disclosureRequired: true,
         },
         referenceMaterials: parseReferences(references),
         perk: {

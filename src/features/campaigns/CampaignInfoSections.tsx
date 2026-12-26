@@ -39,13 +39,11 @@ export function CampaignRequirementsSection({
 }: {
   campaign: Campaign;
 }) {
-  const { hashtags, mentions, contentRules, disclosureRequired } =
-    campaign.requirements;
+  const { hashtags, mentions, contentRules } = campaign.requirements;
   if (
     hashtags.length === 0 &&
     mentions.length === 0 &&
-    contentRules.length === 0 &&
-    !disclosureRequired
+    contentRules.length === 0
   ) {
     return null;
   }
@@ -72,13 +70,6 @@ export function CampaignRequirementsSection({
               <li key={rule}>{rule}</li>
             ))}
           </ul>
-        ) : null}
-        {disclosureRequired ? (
-          <p className="text-sm text-text-muted">
-            {tr(
-              "Ad disclosure required — label the post as a paid partnership.",
-            )}
-          </p>
         ) : null}
       </Card>
     </Section>

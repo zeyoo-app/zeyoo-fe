@@ -18,7 +18,7 @@ import type { DiscoverKind, MyLocation, NearbyRangeKm } from "@/shared/api";
 import { tr } from "@/shared/i18n";
 
 import { CampaignCard } from "../campaigns/CampaignCard";
-import { CityPicker } from "./CityPicker";
+import { AreaPicker } from "./AreaPicker";
 import { aboutKm, cityName } from "./format";
 import {
   useForgetMyLocation,
@@ -27,7 +27,7 @@ import {
   useUpdateLocationSettings,
 } from "./hooks";
 
-/** Campaigns near the creator's home city (web) or last shared area (from the app). */
+/** Campaigns near the creator's home city or district (web) or last shared area (from the app). */
 export function NearbyScreen() {
   const location = useMyLocation();
   return (
@@ -56,23 +56,23 @@ function LocationSetup() {
         </span>
         <div>
           <h2 className="font-display text-lg font-semibold text-text">
-            {tr("Choose your home city")}
+            {tr("Where are you based?")}
           </h2>
           <p className="mt-1 text-sm text-text-muted">
             {tr(
-              "We use your city's centre to find campaigns near you. We never see your exact location, and you can forget it at any time.",
+              "Choose your city, or your district for closer matches. We measure from its centre and never ask for your address. You can forget it at any time.",
             )}
           </p>
         </div>
       </div>
-      <CityPicker />
+      <AreaPicker />
     </Card>
   );
 }
 
 function NearbyFeed({ location }: { location: MyLocation }) {
   const [kind, setKind] = useState<DiscoverKind>("all");
-  const [changingCity, setChangingCity] = useState(false);
+  const [changingArea, setChangingArea] = useState(false);
   const settings = useUpdateLocationSettings();
   const forget = useForgetMyLocation();
   const confirm = useConfirm();
@@ -97,11 +97,11 @@ function NearbyFeed({ location }: { location: MyLocation }) {
   return (
     <>
       <Card className="mb-5">
-        {changingCity ? (
-          <CityPicker
-            currentCityId={location.city?.id}
-            onSaved={() => setChangingCity(false)}
-            onCancel={() => setChangingCity(false)}
+        {changingArea ? (
+          <AreaPicker
+            currentAreaId={location.city?.id}
+            onSaved={() => setChangingArea(false)}
+            onCancel={() => setChangingArea(false)}
           />
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -109,9 +109,9 @@ function NearbyFeed({ location }: { location: MyLocation }) {
               <MapPin className="size-4 text-green-text" aria-hidden />
               <span className="font-medium">{where}</span>
             </div>
-            <div className="flex gap-2">
-              <Button size="sm" variant="secondary" onClick={() => setChangingCity(true)}>
-                {location.source === "city" ? tr("Change city") : tr("Use a city instead")}
+            <div className="flex shrink-0 gap-2 whitespace-nowrap">
+              <Button size="sm" variant="secondary" onClick={() => setChangingArea(true)}>
+                {location.source === "city" ? tr("Change") : tr("Choose a city or district instead")}
               </Button>
               <Button
                 size="sm"
@@ -196,7 +196,7 @@ function NearbyFeed({ location }: { location: MyLocation }) {
       </AsyncContent>
       {feed.error && errorCodeOf(feed.error) === "LOCATION_REQUIRED" ? (
         <p className="mt-3 text-sm text-text-muted">
-          {tr("Choose your home city to see nearby campaigns.")}
+          {tr("Choose your city or district to see nearby campaigns.")}
         </p>
       ) : null}
     </>

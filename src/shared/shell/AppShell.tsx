@@ -72,7 +72,7 @@ function Sidebar({ nav }: { nav: NavItem[] }) {
               )}
             >
               <item.icon className="size-5" />
-              {item.label}
+              {tr(item.label)}
             </Link>
           );
         })}
@@ -197,7 +197,7 @@ function MobileTabBar({ nav }: { nav: NavItem[] }) {
             )}
           >
             <item.icon className="size-5" />
-            {item.label}
+            {tr(item.label)}
           </Link>
         );
       })}

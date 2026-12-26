@@ -174,11 +174,11 @@ export function SignUpScreen() {
         <Link
           href="/sign-in"
           aria-label={tr(
-            "New here? Creating an account takes 30 seconds. Sign in.",
+            "Already have an account? Sign in.",
           )}
           className="self-center p-2 text-center text-xs text-text-muted"
         >
-          {tr("New here? Creating an account takes 30 seconds…")}{" "}
+          {tr("Already have an account?")}{" "}
           <span className="font-medium text-green-text">{tr("Sign in")}</span>
         </Link>
       ) : null}

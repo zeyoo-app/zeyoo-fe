@@ -1,13 +1,28 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { queryKeys, useApi } from '@/shared/api';
-import type { CampaignPlace, DiscoverKind, NearbyRangeKm } from '@/shared/api';
+import { getTranslationLocale } from '@/shared/i18n';
+import type { AreaMatch, CampaignPlace, DiscoverKind, NearbyRangeKm } from '@/shared/api';
 
 export function useCities() {
   const api = useApi();
   return useQuery({ queryKey: queryKeys.cities, queryFn: () => api.getCities(), staleTime: Infinity });
+}
+
+export const MIN_AREA_QUERY = 2;
+
+export function useAreaSearch(query: string, session: string) {
+  const api = useApi();
+  const language = getTranslationLocale() === 'ar' ? 'ar' : 'en';
+  return useQuery({
+    queryKey: queryKeys.areaSearch(query, language),
+    queryFn: () => api.searchAreas(query, language, session),
+    enabled: query.length >= MIN_AREA_QUERY,
+    placeholderData: keepPreviousData,
+    staleTime: 5 * 60_000,
+  });
 }
 
 export function useMyLocation() {
@@ -27,9 +42,11 @@ function useLocationMutation<TInput>(run: (input: TInput) => Promise<unknown>) {
   });
 }
 
-export function useSetHomeCity() {
+export function useSetHomeArea() {
   const api = useApi();
-  return useLocationMutation((cityId: string) => api.setHomeCity(cityId));
+  return useLocationMutation(({ area, session }: { area: AreaMatch; session: string }) =>
+    api.setHomeArea(area, session),
+  );
 }
 
 export function useUpdateLocationSettings() {
