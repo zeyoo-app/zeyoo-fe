@@ -16,6 +16,7 @@ import {
 } from './hooks';
 import { tr } from '@/shared/i18n';
 import { riskSignalLabel } from '@/shared/views/countedViews';
+import { dateLocale } from '@/shared/i18n';
 
 const WALLET = 'wallet';
 
@@ -68,13 +69,13 @@ export function BudgetTransfersList({ campaignId }: { campaignId: string }) {
       <p className="text-xs font-medium uppercase tracking-wide text-text-muted">{tr("Budget moves")}</p>
       {rows.map((row) => {
         const outgoing = row.fromCampaignId === campaignId;
-        const other = outgoing ? (row.toCampaignTitle ?? 'Wallet') : row.fromCampaignTitle;
+        const other = outgoing ? (row.toCampaignTitle ?? tr("Wallet")) : row.fromCampaignTitle;
         return (
           <div key={row.id} className="flex items-start justify-between gap-3 border-t border-border pt-2 first:border-0 first:pt-0">
             <div className="min-w-0">
               <p className="text-sm text-text">{outgoing ? tr("To {other}", { other }) : tr("From {other}", { other })}</p>
               <p className="text-xs text-text-muted">
-                {row.reason} · {new Date(row.createdAt).toLocaleDateString()}
+                {row.reason} · {new Date(row.createdAt).toLocaleDateString(dateLocale())}
               </p>
             </div>
             <span className={`font-numeric text-sm ${outgoing ? 'text-text-muted' : 'text-green-text'}`}>

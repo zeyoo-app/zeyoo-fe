@@ -1,6 +1,7 @@
 'use client';
 
 import { cn } from '../lib/cn';
+import { tr } from '@/shared/i18n';
 
 export interface Choice<TValue extends string> {
   value: TValue;
@@ -38,7 +39,7 @@ export function ChoiceChips<TValue extends string>({
                 : 'border-border bg-surface-raised text-text hover:bg-surface-hover',
             )}
           >
-            {choice.label}
+            {tr(choice.label)}
           </button>
         );
       })}

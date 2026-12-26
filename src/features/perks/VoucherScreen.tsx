@@ -11,6 +11,7 @@ import { DetailShell } from "@/shared/shell";
 import { DirectionsLink } from "./PerkCampaignParts";
 import { useRedeemVoucher, useVoucher } from "./hooks";
 import { ResultPanel, directionsUrl, formatClock, formatDay } from "./ui";
+import { dateLocale } from '@/shared/i18n';
 
 const STEPS = [
   "Come back to the store on your next visit, before it expires.",
@@ -173,7 +174,7 @@ function RedeemedProof({ voucher }: { voucher: PerkVoucher }) {
             : null}
         </p>
         <p className="font-numeric text-lg text-green-text" aria-live="off">
-          {now.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", second: "2-digit" })}
+          {now.toLocaleTimeString(dateLocale(), { hour: "numeric", minute: "2-digit", second: "2-digit" })}
         </p>
       </div>
     </ResultPanel>

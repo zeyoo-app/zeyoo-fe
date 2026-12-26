@@ -50,9 +50,9 @@ export function VerificationCard() {
     <Card className="flex flex-col gap-2 p-4">
       <div className="flex items-center justify-between gap-3">
         <p className="font-medium text-text">{tr("Verification")}</p>
-        <Badge tone={view.tone}>{view.label}</Badge>
+        <Badge tone={view.tone}>{tr(view.label)}</Badge>
       </div>
-      <p className="text-sm text-text-muted">{view.body}</p>
+      <p className="text-sm text-text-muted">{tr(view.body)}</p>
       <IdentityStep identity={identity} />
       {status === "rejected" && profile.data?.verificationNote ? (
         <p className="text-sm text-text">{profile.data.verificationNote}</p>
@@ -122,9 +122,9 @@ function IdentityStep({ identity }: { identity: IdentityStatus }) {
     <div className="flex flex-col gap-2 rounded-xl border border-border p-3">
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm font-medium text-text">{tr("Identity")}</p>
-        <Badge tone={view.tone}>{view.label}</Badge>
+        <Badge tone={view.tone}>{tr(view.label)}</Badge>
       </div>
-      <p className="text-xs text-text-muted">{view.body}</p>
+      <p className="text-xs text-text-muted">{tr(view.body)}</p>
       {identity !== "verified" ? (
         <div>
           <Button

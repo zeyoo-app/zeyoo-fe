@@ -26,6 +26,7 @@ import {
 import { KycTierCard } from "./KycTierCard";
 import { tr } from "@/shared/i18n";
 import { PerksWallet } from "../perks/PerksWallet";
+import { dateLocale } from '@/shared/i18n';
 
 const MINOR_UNITS_PER_MAJOR = 100;
 
@@ -120,7 +121,7 @@ function WalletBody({ wallet }: { wallet: WalletSummary }) {
             ? tr("; the next part is available on {toLocaleDateString}", {
                 toLocaleDateString: new Date(
                   wallet.clearingUntil,
-                ).toLocaleDateString(),
+                ).toLocaleDateString(dateLocale()),
               })
             : ""}
           {tr(
@@ -287,9 +288,9 @@ function LedgerRow({ entry }: { entry: LedgerEntry }) {
   return (
     <Card className="flex items-center justify-between p-4">
       <div>
-        <p className="text-sm font-medium text-text">{entry.description}</p>
+        <p className="text-sm font-medium text-text">{tr(entry.description)}</p>
         <p className="text-xs text-text-muted">
-          {KIND_LABEL[entry.kind]} · {new Date(entry.date).toLocaleDateString()}{" "}
+          {tr(KIND_LABEL[entry.kind])} · {new Date(entry.date).toLocaleDateString(dateLocale())}{" "}
           · {entry.status}
         </p>
       </div>

@@ -24,7 +24,7 @@ export function ListRow({ title, subtitle, leading, trailing, tone = 'default', 
         <p className={cn('text-[15px]', tone === 'danger' ? 'text-danger' : 'text-text')}>{title}</p>
         {subtitle ? <p className="text-xs text-text-muted">{subtitle}</p> : null}
       </div>
-      {trailing ?? (onPress ? <ChevronRight className="size-5 shrink-0 text-text-tertiary" /> : null)}
+      {trailing ?? (onPress ? <ChevronRight className="size-5 shrink-0 text-text-tertiary rtl:-scale-x-100" /> : null)}
     </div>
   );
 

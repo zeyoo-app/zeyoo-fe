@@ -119,7 +119,7 @@ function SubmissionRow({
           <p className="text-xs text-text-muted">{submission.brandName}</p>
         </div>
         <Badge tone={STATUS[submission.status].tone}>
-          {STATUS[submission.status].label}
+          {tr(STATUS[submission.status].label)}
         </Badge>
       </div>
 
@@ -156,7 +156,7 @@ function SubmissionRow({
       ) : participation?.status === "awaiting_views" ? (
         <p className="mt-2 text-xs text-text-muted">
           {tr("Approved · waiting for {views} views", {
-            views: (participation.campaign.perk?.minViews ?? 0).toLocaleString(),
+            views: (participation.campaign.perk?.minViews ?? 0).toLocaleString('en'),
           })}
         </p>
       ) : participation?.status === "needs_changes" && participation.deadlineAt ? (
@@ -194,7 +194,7 @@ function SubmissionRow({
                   {
                     subjectType: "fraud_case",
                     subjectId: openReview.id,
-                    reason: `I disagree with the review on "${submission.campaignTitle}".`,
+                    reason: tr("I disagree with the review on \"{campaignTitle}\".", { campaignTitle: submission.campaignTitle }),
                   },
                   {
                     onSuccess: (created) =>
@@ -321,7 +321,7 @@ function ApplicationsList({
               </p>
             </div>
             <Badge tone={APPLICATION_STATUS[application.status].tone}>
-              {APPLICATION_STATUS[application.status].label}
+              {tr(APPLICATION_STATUS[application.status].label)}
             </Badge>
           </Card>
         </Link>

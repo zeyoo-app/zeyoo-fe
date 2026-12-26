@@ -40,13 +40,13 @@ export function DataTable<Row>({
             <tr className="border-b border-border text-xs uppercase tracking-wide text-text-tertiary">
               {columns.map((column) => (
                 <th
-                  key={column.header}
+                  key={tr(column.header)}
                   className={cn(
                     "px-4 py-3 text-start font-medium",
                     column.className,
                   )}
                 >
-                  {column.header}
+                  {tr(column.header)}
                 </th>
               ))}
             </tr>
@@ -59,7 +59,7 @@ export function DataTable<Row>({
               >
                 {columns.map((column) => (
                   <td
-                    key={column.header}
+                    key={tr(column.header)}
                     className={cn(
                       "px-4 py-3 align-top text-text",
                       column.className,

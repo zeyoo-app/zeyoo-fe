@@ -21,6 +21,7 @@ import {
   disputeSubjectLabel,
 } from "@/shared/disputes/presentation";
 import { tr } from "@/shared/i18n";
+import { dateLocale } from '@/shared/i18n';
 
 export function DisputesScreen() {
   const query = useDisputes();
@@ -124,7 +125,7 @@ function DisputeCard({ dispute }: { dispute: Dispute }) {
             </p>
             <p className="truncate font-medium text-text">{dispute.title}</p>
           </div>
-          <Badge tone={status.tone}>{status.label}</Badge>
+          <Badge tone={status.tone}>{tr(status.label)}</Badge>
         </div>
         <p className="line-clamp-2 text-sm text-text-muted">
           {last?.message ?? dispute.reason}
@@ -133,7 +134,7 @@ function DisputeCard({ dispute }: { dispute: Dispute }) {
           {tr("Opened {toLocaleDateString}", {
             toLocaleDateString: new Date(
               dispute.createdAt,
-            ).toLocaleDateString(),
+            ).toLocaleDateString(dateLocale()),
           })}
         </p>
       </Card>

@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { useId } from 'react';
 
 import { cn } from '../lib/cn';
+import { tr } from '@/shared/i18n';
 
 interface SelectFieldProps {
   label: string;
@@ -56,7 +57,7 @@ export function SelectField({
         {value || placeholder}
         {trailing}
       </button>
-      {error ? <span className="text-xs text-danger">{error}</span> : null}
+      {error ? <span className="text-xs text-danger">{tr(error)}</span> : null}
     </div>
   );
 }

@@ -65,6 +65,7 @@ import {
   useCampaignSubmissions,
 } from "../submissions/hooks";
 import { tr } from "@/shared/i18n";
+import { BrandChallengeSection } from "../gamification/CampaignChallengeSection";
 import { BrandPlacesSection } from "../nearby/BrandPlacesSection";
 import { automaticReviewReason } from "@/shared/views/countedViews";
 import { useBrandBilling } from "../earnings/hooks";
@@ -263,7 +264,7 @@ function CampaignDetail({
               {tr("Publish")}
             </Button>
           ) : null}
-          <ActionsMenu ariaLabel="Campaign actions" actions={actions} />
+          <ActionsMenu ariaLabel={tr("Campaign actions")} actions={actions} />
         </div>
       </div>
 
@@ -323,7 +324,7 @@ function CampaignDetail({
       <RiskAlertsBanner campaignId={campaign.id} />
 
       <TabBar<CampaignTab>
-        ariaLabel="Campaign sections"
+        ariaLabel={tr("Campaign sections")}
         tabs={[
           { value: "overview", label: tr("Overview") },
           // Creators now join by submitting, so this only lingers while applications
@@ -380,8 +381,8 @@ function CampaignDetail({
                     <p className="text-xs text-text-tertiary">
                       {campaign.submissionCount}{" "}
                       {campaign.submissionCount === 1
-                        ? "submission"
-                        : "submissions"}
+                        ? tr("submission")
+                        : tr("submissions")}
                     </p>
                   </div>
                   <div className="flex items-baseline gap-1.5">
@@ -415,6 +416,7 @@ function CampaignDetail({
               isBusy={closeCase.isPending}
               onClose={(caseId, action) => closeCase.mutate({ caseId, action })}
             />
+            <BrandChallengeSection campaign={campaign} />
             <BrandOutreachSection campaignId={campaign.id} />
             <CampaignScheduleSection campaign={campaign} />
             <BrandPlacesSection campaign={campaign} placesApiKey={placesApiKey} />
@@ -552,7 +554,7 @@ function EarningsReviews({
               <Badge tone={LEVEL_TONE[item.level]}>{tr(`${item.level} concern`)}</Badge>
             </div>
             <p className="text-sm text-text-muted">
-              {CASE_STATUS[item.status].label}. {CASE_STATUS[item.status].hint}
+              {tr(CASE_STATUS[item.status].label)}. {tr(CASE_STATUS[item.status].hint)}
             </p>
             {item.automatic ? (
               automaticReviewReason(item.signals) ? (
@@ -608,7 +610,7 @@ function SubmissionRow({
   // Posts first; a video that came with them is mentioned after (older ones had only a video).
   const where =
     submission.kind === "upload"
-      ? [platforms, "Uploaded video"].filter(Boolean).join(" · ")
+      ? [platforms, tr("Uploaded video")].filter(Boolean).join(" · ")
       : platforms;
   const attention =
     submission.status === "approved" && submission.earningsPaused
@@ -646,7 +648,7 @@ function SubmissionRow({
             <p className="mt-1 text-xs text-warning">{attention}</p>
           ) : null}
         </div>
-        <Badge tone={status.tone}>{status.label}</Badge>
+        <Badge tone={status.tone}>{tr(status.label)}</Badge>
         <ChevronRight
           aria-hidden
           className="size-4 shrink-0 text-text-tertiary rtl:rotate-180"

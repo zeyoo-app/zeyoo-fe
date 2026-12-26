@@ -8,6 +8,7 @@ import {
   LifeBuoy,
   Link2,
   Settings,
+  Trophy,
   UserPen,
 } from "lucide-react";
 
@@ -107,6 +108,13 @@ function ProfileBody({
 
       <div className="mt-6">
         <Card className="flex flex-col px-5 py-0">
+          <ListRow
+            title={tr("Your progress")}
+            subtitle={tr("Level, badges, leaderboards and challenges")}
+            leading={<RowIcon icon={Trophy} />}
+            onPress={() => router.push("/creator/progress")}
+          />
+          <Divider />
           <ListRow
             title={tr("Edit profile")}
             subtitle={tr("Name, username, and photo")}

@@ -62,7 +62,7 @@ export function AudienceFields({
             <option value="">{tr("Select gender")}</option>
             {AUDIENCE_GENDERS.map((option) => (
               <option key={option.value} value={option.value}>
-                {option.label}
+                {tr(option.label)}
               </option>
             ))}
           </select>
@@ -87,7 +87,7 @@ export function AudienceFields({
             <option value="">{tr("Select age")}</option>
             {AUDIENCE_AGES.map((age) => (
               <option key={age} value={age}>
-                {age}
+                {tr(age)}
               </option>
             ))}
           </select>

@@ -42,7 +42,7 @@ export function StepCode({
 }: StepCodeProps) {
   const [code, setCode] = useState("");
   const identifierLabel =
-    channel === "email" ? "email address" : "phone number";
+    channel === "email" ? tr("email address") : tr("phone number");
   const { remaining, start } = useCooldown();
   const waitSeconds = retryAfterSeconds(error);
 

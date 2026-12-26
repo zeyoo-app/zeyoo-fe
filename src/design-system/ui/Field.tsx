@@ -3,6 +3,7 @@
 import { forwardRef, useId, type InputHTMLAttributes, type ReactNode } from 'react';
 
 import { cn } from '../lib/cn';
+import { tr } from '@/shared/i18n';
 
 interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
@@ -40,7 +41,7 @@ export const Field = forwardRef<HTMLInputElement, FieldProps>(function Field(
         )}
         {...rest}
       />
-      {error ? <span className="text-xs text-danger">{error}</span> : null}
+      {error ? <span className="text-xs text-danger">{typeof error === 'string' ? tr(error) : error}</span> : null}
     </div>
   );
 });

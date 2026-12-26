@@ -37,7 +37,7 @@ export function PerkRewardCard({ campaign }: { campaign: Campaign }) {
           {perk.minViews
             ? tr(
                 "Unlocked when your post is approved and reaches {views} views — enjoy it on your next visit, by {date}.",
-                { views: perk.minViews.toLocaleString(), date },
+                { views: perk.minViews.toLocaleString('en'), date },
               )
             : tr("Unlocked when your post is approved — enjoy it on your next visit, by {date}.", {
                 date,
@@ -228,7 +228,7 @@ function OutcomeCard({ campaign, participation }: { campaign: Campaign; particip
       <Card className="mt-6">
         <p className="text-sm text-text">
           {tr("Approved — your perk unlocks when your post reaches {views} views.", {
-            views: (campaign.perk?.minViews ?? 0).toLocaleString(),
+            views: (campaign.perk?.minViews ?? 0).toLocaleString('en'),
           })}
         </p>
       </Card>

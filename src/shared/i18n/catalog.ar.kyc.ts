@@ -3,7 +3,7 @@ export const kycAr: Record<string, string> = {
   Basic: 'أساسي',
   Verified: 'موثّق',
   Trusted: 'موثوق',
-  'Verify your email': 'وثّق بريدك الإلكتروني',
+  'Verify your email': 'تحقق من بريدك الإلكتروني',
   'Verify your phone number': 'وثّق رقم جوالك',
   'Finish payout setup': 'أكمل إعداد استلام الأرباح',
   'Get your Zeyoo identity check approved': 'احصل على اعتماد التحقق من هويتك في زيو',

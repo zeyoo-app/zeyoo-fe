@@ -30,6 +30,19 @@
   --font-jetbrains: 'JetBrains Mono';
 }
 
+/*
+ * Arabic is set in Cairo throughout, as designed (the Latin faces carry no Arabic
+ * letters). Tracking is zeroed because it breaks the joins between Arabic letters.
+ */
+:root:lang(ar) {
+  --font-space-grotesk: 'Cairo';
+  --font-inter: 'Cairo';
+}
+
+:root:lang(ar) * {
+  letter-spacing: 0 !important;
+}
+
 :root.dark {
   /* Native scrollbars and form controls follow the theme too. */
   color-scheme: dark;

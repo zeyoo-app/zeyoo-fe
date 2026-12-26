@@ -59,7 +59,7 @@ export function CreatorSetupScreen() {
       setError(
         reason instanceof Error
           ? reason.message
-          : "Could not set up your profile. Please try again.",
+          : tr("Could not set up your profile. Please try again."),
       );
     } finally {
       setPending(false);

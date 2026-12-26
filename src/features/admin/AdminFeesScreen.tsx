@@ -16,7 +16,7 @@ import {
 } from './hooks';
 import { tr } from '@/shared/i18n';
 
-type Draft = Record<Exclude<keyof PlatformSettings, 'updatedAt'>, string>;
+type Draft = Record<Exclude<keyof PlatformSettings, 'updatedAt' | 'clipMonthlyMinutes' | 'clipWatermark'>, string>;
 
 const percentFromBps = (bps: number) => String(bps / 100);
 const bpsFromPercent = (percent: string) => Math.round(Number(percent) * 100);

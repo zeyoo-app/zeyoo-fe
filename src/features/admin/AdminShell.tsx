@@ -27,6 +27,7 @@ import {
   Sparkles,
   Percent,
   KeyRound,
+  Trophy,
 } from "lucide-react";
 
 import { EmptyState, Logo, cn } from "@/design-system";
@@ -123,6 +124,12 @@ const ADMIN_NAV: AdminNavSection[] = [
         area: "campaigns",
         label: "Campaigns",
         icon: Megaphone,
+      },
+      {
+        href: "/admin/challenges",
+        area: "campaigns",
+        label: "Challenges & levels",
+        icon: Trophy,
       },
       {
         href: "/admin/payments",
@@ -370,7 +377,7 @@ function SidebarContent({
           <div key={section.title} className="flex flex-col gap-1">
             {collapsed ? null : (
               <p className="px-3 pb-1 text-[11px] font-medium uppercase tracking-wide text-text-tertiary">
-                {section.title}
+                {tr(section.title)}
               </p>
             )}
             {section.items.map((item) => {
@@ -393,9 +400,9 @@ function SidebarContent({
                 >
                   <item.icon className="size-5 shrink-0" />
                   {collapsed ? (
-                    <span className="sr-only">{item.label}</span>
+                    <span className="sr-only">{tr(item.label)}</span>
                   ) : (
-                    <span className="flex-1">{item.label}</span>
+                    <span className="flex-1">{tr(item.label)}</span>
                   )}
                   {waiting > 0 ? (
                     <span

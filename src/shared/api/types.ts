@@ -3,6 +3,8 @@
  * generated OpenAPI SDK will export (IMPLEMENTATION_PLAN §3) — features depend on
  * this seam, never on a concrete transport.
  */
+import type { ClipTerms, ClipTermsUpdate } from './clippingTypes';
+import type { CreatorLevel } from './gamificationTypes';
 import type { Money } from '../money/money';
 
 export type Role = 'brand' | 'creator';
@@ -150,6 +152,8 @@ export interface Campaign {
   brief: string;
   requirements: CampaignRequirements;
   /** Every submission to the campaign; filled in only for the brand's own team. */
+  /** Set on a Clipping campaign where creators send many clips from the brand's videos. */
+  clipTerms?: ClipTerms;
   submissionCount: number;
   /** Submissions still waiting for the brand's decision. */
   pendingSubmissionCount: number;
@@ -183,6 +187,8 @@ export interface CreateCampaignInput {
   perCreatorCap: Money;
   requirements: CampaignRequirements;
   referenceMaterials?: ReferenceMaterial[];
+  /** Clipping campaigns only. */
+  clipTerms?: ClipTerms;
 }
 
 /** What a brand can still change on a campaign; live campaigns keep their money and reward terms. */
@@ -198,6 +204,8 @@ export interface UpdateCampaignInput {
   endDate?: string;
   /** Drafts only: Local only is a term once creators can join. */
   localOnly?: boolean;
+  /** Drafts only, except auto-approve, which can change while live. */
+  clipTerms?: ClipTermsUpdate;
 }
 
 export interface FundCampaignInput {
@@ -256,6 +264,8 @@ export interface Submission {
 export interface CreatorSubmission extends Submission {
   campaignTitle: string;
   brandName: string;
+  /** One of several clips the creator can send to a Clipping campaign. */
+  isClip: boolean;
   /** The brand's fraud review has paused new earnings on this campaign. */
   earningsPaused?: boolean;
   /** How much of the per-creator cap this submission has reached. */
@@ -418,7 +428,9 @@ export interface ViewTrackingOutcome {
  */
 export type SubmissionContent =
   | { kind: 'link'; posts: SubmissionPost[] }
-  | { kind: 'upload'; posts: SubmissionPost[]; videoUrl: string };
+  | { kind: 'upload'; posts: SubmissionPost[]; videoUrl: string }
+  /** A clip made in Zeyoo, on a Clipping campaign. */
+  | { kind: 'clip'; posts: SubmissionPost[]; clipId: string };
 
 export type ResubmitInput = SubmissionContent & { submissionId: string };
 
@@ -691,6 +703,10 @@ export interface CreatorDirectoryEntry {
   averageViews: number;
   /** Zeyoo-verified creator (profile review passed). */
   verified: boolean;
+  /** Earned from verified, approved work; shown from Rising up. */
+  level: CreatorLevel;
+  /** Icon creators, shown in the featured row. */
+  featured: boolean;
 }
 
 /** A creator as a brand sees them when weighing an application. */
@@ -1057,6 +1073,7 @@ export interface AdminCampaign {
   /** Unspent budget a closed or draft campaign can still return to the brand. */
   refundableMinor: number;
   submissionCount: number;
+  contentType: 'UGC' | 'CLIPPING';
   createdAt: string;
   publishedAt: string | null;
 }
@@ -1271,6 +1288,9 @@ export interface CreatorInvitation {
 
 export type VideoContentType = 'video/mp4' | 'video/quicktime' | 'video/webm';
 
+/** What an upload is for: a creator's post or clip, or a brand's long source video. */
+export type VideoPurpose = 'SUBMISSION' | 'SOURCE';
+
 /** Where to PUT the video bytes, and the URL the video will have once uploaded. */
 export interface VideoUploadTicket {
   id: string;
@@ -1298,6 +1318,10 @@ export interface PlatformSettings {
   riskDelayLowDays: number;
   riskDelayMediumDays: number;
   riskDelayHighDays: number;
+  /** Minutes of video each creator can run through Find clips a month. */
+  clipMonthlyMinutes: number;
+  /** Puts a small Zeyoo mark on clips made in Zeyoo. */
+  clipWatermark: boolean;
   updatedAt: string;
 }
 

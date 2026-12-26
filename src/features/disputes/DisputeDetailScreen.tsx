@@ -13,6 +13,7 @@ import { isDisputeActive } from "@/shared/disputes/presentation";
 import type { Dispute } from "@/shared/api";
 import { DetailShell } from "@/shared/shell";
 import { tr } from "@/shared/i18n";
+import { dateLocale } from '@/shared/i18n';
 
 export function DisputeDetailScreen({ disputeId }: { disputeId: string }) {
   const query = useDispute(disputeId);
@@ -78,7 +79,7 @@ export function DisputeDetailScreen({ disputeId }: { disputeId: string }) {
 function ResponseTime({ dispute }: { dispute: Dispute }) {
   const escalate = useEscalateDispute(dispute.id);
   if (!isDisputeActive(dispute)) return null;
-  const due = new Date(dispute.responseDueAt).toLocaleString(undefined, {
+  const due = new Date(dispute.responseDueAt).toLocaleString(dateLocale(), {
     weekday: "short",
     day: "numeric",
     month: "short",

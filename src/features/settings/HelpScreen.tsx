@@ -5,6 +5,7 @@ import { useAuthStore } from '@/shared/auth';
 import { DetailShell } from '@/shared/shell';
 
 import { helpDocumentForRole } from './helpContent';
+import { tr } from '@/shared/i18n';
 
 /** Help & support: the FAQ for the reader's role, plus a contact action. */
 export function HelpScreen() {
@@ -12,13 +13,13 @@ export function HelpScreen() {
   const help = helpDocumentForRole(role);
 
   return (
-    <DetailShell title={help.title} subtitle={help.intro}>
+    <DetailShell title={tr(help.title)} subtitle={tr(help.intro)}>
       <Card className="flex flex-col px-5 py-0">
         {help.faq.map((item, index) => (
           <div key={item.q}>
             <div className="flex flex-col gap-1 py-3.5">
-              <h2 className="font-display text-[15px] font-semibold text-text">{item.q}</h2>
-              <p className="text-sm text-text-muted">{item.a}</p>
+              <h2 className="font-display text-[15px] font-semibold text-text">{tr(item.q)}</h2>
+              <p className="text-sm text-text-muted">{tr(item.a)}</p>
             </div>
             {index < help.faq.length - 1 ? <Divider /> : null}
           </div>
@@ -26,9 +27,9 @@ export function HelpScreen() {
       </Card>
 
       <div>
-        <SectionHeader title={help.contact.title} />
+        <SectionHeader title={tr(help.contact.title)} />
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-text-muted">{help.contact.body}</p>
+          <p className="text-sm text-text-muted">{tr(help.contact.body)}</p>
           <Button variant="secondary" href={`mailto:${help.contact.email}`}>
             {help.contact.email}
           </Button>

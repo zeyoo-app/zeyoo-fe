@@ -4,6 +4,7 @@ import { ExternalLink } from "lucide-react";
 import { Badge, Card } from "@/design-system";
 import type { Campaign } from "@/shared/api";
 import { tr } from "@/shared/i18n";
+import { dateLocale } from '@/shared/i18n';
 
 /**
  * What a campaign asks of creators, shown the same way to the brand that wrote it and
@@ -162,7 +163,7 @@ export function CampaignScheduleSection({ campaign }: { campaign: Campaign }) {
 }
 
 function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, {
+  return new Date(iso).toLocaleDateString(dateLocale(), {
     day: "numeric",
     month: "short",
     year: "numeric",

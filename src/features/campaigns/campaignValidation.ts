@@ -1,4 +1,5 @@
 import type { Money } from '@/shared/api';
+import { tr } from '@/shared/i18n/translate';
 
 /**
  * What each step of the create-campaign wizard needs before it can move on, with a
@@ -30,18 +31,18 @@ export interface BasicsValues {
 
 export function validateBasics(values: BasicsValues): FieldErrors<BasicsField> {
   const errors: FieldErrors<BasicsField> = {};
-  if (!values.hasCategory) errors.category = 'Choose a category.';
+  if (!values.hasCategory) errors.category = tr("Choose a category.");
   if (!values.endDate) {
-    errors.endDate = 'Choose an end date.';
+    errors.endDate = tr("Choose an end date.");
   } else if (values.endDate <= (values.startDate ?? values.now ?? new Date())) {
     errors.endDate = values.startDate
-      ? 'The end date must be after the start date.'
-      : 'The end date must be in the future.';
+      ? tr("The end date must be after the start date.")
+      : tr("The end date must be in the future.");
   }
   const title = values.title.trim();
-  if (!title) errors.title = 'Add a campaign title.';
-  else if (title.length < TITLE_MIN) errors.title = `Use at least ${TITLE_MIN} characters.`;
-  else if (title.length > TITLE_MAX) errors.title = `Keep it to ${TITLE_MAX} characters.`;
+  if (!title) errors.title = tr("Add a campaign title.");
+  else if (title.length < TITLE_MIN) errors.title = tr("Use at least {titlemin} characters.", { titlemin: TITLE_MIN });
+  else if (title.length > TITLE_MAX) errors.title = tr("Keep it to {titlemax} characters.", { titlemax: TITLE_MAX });
   return errors;
 }
 
@@ -55,16 +56,16 @@ export interface RewardsValues {
 
 export function validateRewards(values: RewardsValues): FieldErrors<RewardsField> {
   const errors: FieldErrors<RewardsField> = {};
-  if (values.budget.minorUnits <= 0) errors.budget = 'Enter a budget above zero.';
+  if (values.budget.minorUnits <= 0) errors.budget = tr("Enter a budget above zero.");
   if (values.reward.minorUnits <= 0) {
     errors.reward = values.perItem
-      ? 'Enter how much each approved post earns.'
-      : 'Enter how much creators earn per 1,000 views.';
+      ? tr("Enter how much each approved post earns.")
+      : tr("Enter how much creators earn per 1,000 views.");
   }
   if (values.maxPerCreator.minorUnits > values.budget.minorUnits) {
-    errors.maxPerCreator = 'This cannot be more than the total budget.';
+    errors.maxPerCreator = tr("This cannot be more than the total budget.");
   }
-  if (values.platformCount === 0) errors.platforms = 'Pick at least one platform.';
+  if (values.platformCount === 0) errors.platforms = tr("Pick at least one platform.");
   return errors;
 }
 
@@ -77,11 +78,11 @@ export function validateRequirements(values: RequirementsValues): FieldErrors<Re
   const errors: FieldErrors<RequirementsField> = {};
   const brief = values.brief.trim();
   if (!brief) {
-    errors.brief = 'Add a brief so creators know what to make.';
+    errors.brief = tr("Add a brief so creators know what to make.");
   } else if (brief.length < BRIEF_MIN) {
-    errors.brief = `Add a little more: at least ${BRIEF_MIN} characters (${brief.length} so far).`;
+    errors.brief = tr("Add a little more: at least {briefmin} characters ({count} so far).", { briefmin: BRIEF_MIN, count: brief.length });
   } else if (brief.length > BRIEF_MAX) {
-    errors.brief = `Keep the brief to ${BRIEF_MAX.toLocaleString('en')} characters.`;
+    errors.brief = tr("Keep the brief to {briefmax} characters.", { briefmax: BRIEF_MAX.toLocaleString('en') });
   }
   const links = referenceLines(values.references);
   const invalid = links.filter((line) => !isWebLink(line));
@@ -89,10 +90,10 @@ export function validateRequirements(values: RequirementsValues): FieldErrors<Re
   if (onlyInvalid !== undefined) {
     errors.references =
       invalid.length === 1
-        ? `“${shorten(onlyInvalid)}” is not a full link. Links start with https://`
-        : `${invalid.length} lines are not full links. Each link starts with https://`;
+        ? tr("“{onlyInvalid}” is not a full link. Links start with https://", { onlyInvalid: shorten(onlyInvalid) })
+        : tr("{count} lines are not full links. Each link starts with https://", { count: invalid.length });
   } else if (links.length > REFERENCES_MAX) {
-    errors.references = `Add up to ${REFERENCES_MAX} links.`;
+    errors.references = tr("Add up to {referencesmax} links.", { referencesmax: REFERENCES_MAX });
   }
   return errors;
 }

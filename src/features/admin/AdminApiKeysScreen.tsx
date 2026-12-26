@@ -8,12 +8,13 @@ import { tr } from "@/shared/i18n";
 
 import { useAdminApiKeyRequests, useAdminApiKeys, useRevokeAdminApiKey } from "./apiHooks";
 import { AdminPageHeader, DataTable, Pager, type Column } from "./DataTable";
+import { dateLocale } from '@/shared/i18n';
 
 type StatusFilter = "all" | "active" | "revoked";
 
 function formatDateTime(value: string | null): string {
   if (!value) return "—";
-  return new Date(value).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+  return new Date(value).toLocaleString(dateLocale(), { dateStyle: "medium", timeStyle: "short" });
 }
 
 /**

@@ -1,4 +1,8 @@
+import { gamificationAr } from '@/features/gamification/catalog.ar';
+
 import { ar } from './catalog.ar';
+import { appAr } from './catalog.ar.app';
+import { serverAr } from './catalog.ar.server';
 import { ssoAr } from './catalog.sso.ar';
 import type { Locale } from './messages';
 
@@ -9,7 +13,7 @@ import type { Locale } from './messages';
  */
 let currentLocale: Locale = 'en';
 
-const catalogs: Record<Locale, Record<string, string>> = { en: {}, ar: { ...ssoAr, ...ar } };
+const catalogs: Record<Locale, Record<string, string>> = { en: {}, ar: { ...gamificationAr, ...serverAr, ...appAr, ...ssoAr, ...ar } };
 
 export function setTranslationLocale(locale: Locale): void {
   currentLocale = locale;
@@ -17,6 +21,14 @@ export function setTranslationLocale(locale: Locale): void {
 
 export function getTranslationLocale(): Locale {
   return currentLocale;
+}
+
+/**
+ * The locale to format dates with: the browser's own in English; in Arabic, Arabic month
+ * names with Western digits and the Gregorian calendar, as in the design ("23 أغسطس").
+ */
+export function dateLocale(): string | undefined {
+  return currentLocale === 'ar' ? 'ar-u-ca-gregory-nu-latn' : undefined;
 }
 
 export function tr(text: string, vars?: Record<string, unknown>): string {

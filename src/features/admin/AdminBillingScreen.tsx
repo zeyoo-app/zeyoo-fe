@@ -57,7 +57,7 @@ const SUBSCRIPTION_COLUMNS: Column<AdminBilling["subscriptions"][number]>[] = [
         label: row.status.toLowerCase(),
         tone: "neutral" as const,
       };
-      return <Badge tone={view.tone}>{view.label}</Badge>;
+      return <Badge tone={view.tone}>{tr(view.label)}</Badge>;
     },
   },
   { header: "Since", cell: (row) => formatDate(row.since) },

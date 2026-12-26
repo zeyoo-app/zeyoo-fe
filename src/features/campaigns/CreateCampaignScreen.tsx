@@ -71,6 +71,8 @@ import { useBrandBilling } from "../earnings/hooks";
 import { useReplaceCampaignPlaces } from "../nearby/hooks";
 import { PlacesEditor } from "../nearby/PlacesEditor";
 import { WhereSummary } from "../nearby/WhereSummary";
+import { ChallengeAddOn } from "../gamification/ChallengeAddOn";
+import { useFundingQuote } from "../gamification/hooks";
 import { tr } from "@/shared/i18n";
 
 type WizardStep = 1 | 2 | 3 | 4 | "review";
@@ -347,7 +349,7 @@ export function CreateCampaignScreen({
         className="mb-4 rounded-lg p-2 text-text-muted hover:bg-surface-hover"
         aria-label={tr("Go back")}
       >
-        <ArrowLeft className="size-5" />
+        <ArrowLeft className="size-5 rtl:-scale-x-100" />
       </button>
 
       {step === "review" ? (
@@ -584,7 +586,7 @@ function BasicsStep(props: BasicsProps) {
                 key={type.value}
                 onClick={() => props.onCampaignTypeChange(type.value)}
                 className={cn(
-                  "relative rounded-2xl border p-4 text-left",
+                  "relative rounded-2xl border p-4 text-start",
                   props.campaignType === type.value
                     ? "border-primary bg-primary/10"
                     : "border-border bg-surface",
@@ -594,13 +596,13 @@ function BasicsStep(props: BasicsProps) {
                   <Icon className="size-4" />
                 </span>
                 <p className="font-display text-lg font-semibold">
-                  {type.label}
+                  {tr(type.label)}
                 </p>
                 <p className="mt-1 text-sm text-text-muted">
-                  {type.description}
+                  {tr(type.description)}
                 </p>
                 {props.campaignType === type.value ? (
-                  <Check className="absolute right-3 top-3 size-4 text-green-text" />
+                  <Check className="absolute end-3 top-3 size-4 text-green-text" />
                 ) : null}
               </button>
             );
@@ -615,10 +617,10 @@ function BasicsStep(props: BasicsProps) {
           options={VISIBILITY_OPTIONS}
           value={props.visibility}
           onChange={props.onVisibilityChange}
-          ariaLabel="Who can join this campaign"
+          ariaLabel={tr("Who can join this campaign")}
         />
         <p className="text-xs text-text-muted">
-          {VISIBILITY_HINT[props.visibility]}
+          {tr(VISIBILITY_HINT[props.visibility])}
         </p>
       </div>
       <div className="flex flex-col gap-1.5">
@@ -641,7 +643,7 @@ function BasicsStep(props: BasicsProps) {
             </option>
             {props.categories.map((category) => (
               <option key={category.id} value={category.id}>
-                {category.name}
+                {tr(category.name)}
               </option>
             ))}
           </select>
@@ -735,10 +737,10 @@ function RewardsStep(props: RewardsProps) {
           options={REWARD_TYPE_OPTIONS}
           value={props.rewardType}
           onChange={props.onRewardTypeChange}
-          ariaLabel="How creators are paid"
+          ariaLabel={tr("How creators are paid")}
         />
         <p className="text-xs text-text-muted">
-          {REWARD_TYPE_HINT[props.rewardType]}
+          {tr(REWARD_TYPE_HINT[props.rewardType])}
         </p>
       </div>
       <Field
@@ -785,7 +787,7 @@ function RewardsStep(props: RewardsProps) {
           choices={PLATFORMS}
           value={props.platforms}
           onChange={props.onPlatformsChange}
-          accessibilityLabel="Platforms"
+          accessibilityLabel={tr("Platforms")}
         />
         <p
           role={props.errors.platforms ? "alert" : undefined}
@@ -974,7 +976,7 @@ function BriefLength({ brief }: { brief: string }) {
             BRIEF_MIN,
             length,
           })
-        : `${length.toLocaleString("en")} characters`}
+        : tr("{count} characters", { count: length.toLocaleString("en") })}
     </p>
   );
 }
@@ -1143,7 +1145,7 @@ function ReviewStep(props: ReviewProps) {
           label={tr("Visibility")}
           value={props.visibility === "public" ? "Public" : "Invite only"}
         />
-        <ReviewRow label={tr("Category")} value={props.category} />
+        <ReviewRow label={tr("Category")} value={tr(props.category)} />
         <ReviewRow
           label={tr("Start Date")}
           value={props.startDate ? formatDateDMY(props.startDate) : "Today"}
@@ -1297,7 +1299,7 @@ function ReviewRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-start justify-between gap-6">
       <dt className="shrink-0 text-sm text-text-muted">{label}</dt>
-      <dd className="min-w-0 break-words text-right text-sm text-text">
+      <dd className="min-w-0 break-words text-end text-sm text-text">
         {value}
       </dd>
     </div>
@@ -1395,7 +1397,10 @@ export function FundingDialog({
   const fundFromWallet = useFundFromWallet();
   const publish = useSetCampaignStatus(campaign?.id ?? "");
   const billing = useBrandBilling().data;
-  const feeBps = billing?.cashFeeBps;
+  const quote = useFundingQuote(campaign?.id).data;
+  const prizePool = quote?.prizePoolMinor ?? 0;
+  const feeBps = quote?.feeBps ?? billing?.cashFeeBps;
+  const total = quote?.totalMinor ?? campaign?.budget.minorUnits ?? 0;
   // The wallet holds one currency; it can pay for campaigns in that currency only.
   const wallet = billing?.walletBalance;
   const walletUsable = Boolean(
@@ -1410,7 +1415,7 @@ export function FundingDialog({
     (walletUsable &&
     campaign &&
     wallet &&
-    wallet.minorUnits >= campaign.budget.minorUnits
+    wallet.minorUnits >= total
       ? "wallet"
       : "card");
   const [state, setState] = useState<FundingStep>("confirm");
@@ -1454,7 +1459,7 @@ export function FundingDialog({
       onPublished(await publish.mutateAsync("live"));
     } catch (error) {
       setMessage(
-        error instanceof Error ? error.message : "Campaign funding failed.",
+        error instanceof Error ? error.message : tr("Campaign funding failed."),
       );
       setState("failed");
     }
@@ -1463,10 +1468,10 @@ export function FundingDialog({
   const busy = state === "processing" || state === "pending";
   const title =
     state === "failed"
-      ? "Funding failed"
+      ? tr("Funding failed")
       : state === "pending"
-        ? "Payment processing"
-        : "Fund Campaign";
+        ? tr("Payment processing")
+        : tr("Fund Campaign");
 
   return (
     <Modal
@@ -1512,26 +1517,48 @@ export function FundingDialog({
                 label={tr("Campaign budget")}
                 value={formatMoney(campaign.budget)}
               />
-              {feeBps ? (
+              {prizePool > 0 ? (
+                <ReviewLine
+                  label={tr("Challenge prize pool")}
+                  value={formatMoney({ minorUnits: prizePool, currency: campaign.budget.currency })}
+                />
+              ) : null}
+              {quote ? (
+                <>
+                  <ReviewLine
+                    label={tr("Platform fee ({percent}%)", { percent: quote.feeBps / 100 })}
+                    value={formatMoney({ minorUnits: quote.feeMinor, currency: quote.currencyCode })}
+                  />
+                  <ReviewLine
+                    label={tr("Total to pay")}
+                    value={formatMoney({ minorUnits: quote.totalMinor, currency: quote.currencyCode })}
+                  />
+                </>
+              ) : feeBps ? (
                 <ReviewLine
                   label={tr("Platform fee")}
-                  value={`${feeBps / 100}% of the budget, added ${payWith === "wallet" ? "from your wallet" : "at checkout"}`}
+                  value={
+                    payWith === "wallet"
+                      ? tr("{percent}% of the budget, added from your wallet", { percent: feeBps / 100 })
+                      : tr("{percent}% of the budget, added at checkout", { percent: feeBps / 100 })
+                  }
                 />
               ) : null}
               {walletUsable ? null : (
                 <ReviewLine
                   label={tr("Payment method")}
-                  value="Card, on Stripe"
+                  value={tr("Card, on Stripe")}
                 />
               )}
             </Card>
+            <ChallengeAddOn campaign={campaign} />
             {walletUsable && wallet ? (
               <div className="flex flex-col gap-2">
                 <p className="text-sm font-medium text-text">
                   {tr("Pay with")}
                 </p>
                 <SegmentedToggle<PayMethod>
-                  ariaLabel="Payment method"
+                  ariaLabel={tr("Payment method")}
                   options={[
                     {
                       value: "wallet",
@@ -1658,7 +1685,7 @@ export function parseReferences(value: string): ReferenceMaterial[] {
       id: `reference-${index}`,
       name:
         url.split(/[?#]/).at(0)?.split("/").filter(Boolean).pop() ||
-        `Reference ${index + 1}`,
+        tr("Reference {index}", { index: index + 1 }),
       url,
     }));
 }

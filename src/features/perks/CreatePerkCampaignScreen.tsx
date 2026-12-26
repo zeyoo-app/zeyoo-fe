@@ -230,7 +230,7 @@ export function CreatePerkCampaignScreen() {
         onClick={back}
         className="self-start text-sm font-medium text-text-muted hover:text-text"
       >
-        ← {tr("Back")}
+        <span className="inline-block rtl:-scale-x-100" aria-hidden>←</span> {tr("Back")}
       </button>
 
       {step === "details" ? (
@@ -267,7 +267,7 @@ export function CreatePerkCampaignScreen() {
                 <option value="">{categories.isLoading ? tr("Loading categories…") : tr("Select category")}</option>
                 {(categories.data ?? []).map((category) => (
                   <option key={category.id} value={category.id}>
-                    {category.name}
+                    {tr(category.name)}
                   </option>
                 ))}
               </select>
@@ -419,7 +419,7 @@ export function CreatePerkCampaignScreen() {
             <SummaryRow label={tr("Redeem by")} value={redeemBy} />
             <SummaryRow
               label={tr("Min. views")}
-              value={minViews.trim() ? Number(minViews.replace(/,/g, "")).toLocaleString() : tr("None")}
+              value={minViews.trim() ? Number(minViews.replace(/,/g, "")).toLocaleString('en') : tr("None")}
             />
             <SummaryRow label={tr("Platforms")} value={platformsLabel(platforms)} />
           </Card>

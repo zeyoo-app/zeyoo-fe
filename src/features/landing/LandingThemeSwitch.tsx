@@ -44,7 +44,7 @@ export function LandingThemeSwitch() {
         <span
           className={cn(
             "size-5 rounded-full bg-white transition-transform duration-200",
-            dark ? "translate-x-5" : "translate-x-0",
+            dark ? "translate-x-5 rtl:-translate-x-5" : "translate-x-0",
           )}
         />
       </span>

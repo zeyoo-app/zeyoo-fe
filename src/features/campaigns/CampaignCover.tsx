@@ -47,7 +47,7 @@ export function CampaignCover({
         backgroundImage: `radial-gradient(120% 90% at ${GLOW_POSITION[platform]}, rgba(0,227,125,0.35), transparent 60%)`,
       }}
     >
-      <span className="absolute bottom-3 left-4 text-xs font-medium uppercase tracking-widest text-white/70">
+      <span className="absolute bottom-3 start-4 text-xs font-medium uppercase tracking-widest text-white/70">
         {platform}
       </span>
     </div>

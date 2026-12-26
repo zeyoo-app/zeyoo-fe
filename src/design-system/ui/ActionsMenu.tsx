@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ComponentType } from 'react';
 import { MoreHorizontal } from 'lucide-react';
 
 import { cn } from '../lib/cn';
+import { tr } from '@/shared/i18n';
 
 export interface MenuAction {
   key: string;
@@ -71,7 +72,7 @@ export function ActionsMenu({ actions, ariaLabel }: { actions: MenuAction[]; ari
                 )}
               >
                 {Icon ? <Icon className="size-4 shrink-0" /> : null}
-                {action.label}
+                {tr(action.label)}
               </button>
             );
           })}

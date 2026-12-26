@@ -52,7 +52,7 @@ export function BrandSetupScreen() {
       setError(
         reason instanceof Error
           ? reason.message
-          : "Could not set up your brand.",
+          : tr("Could not set up your brand."),
       );
     } finally {
       setPending(false);
@@ -109,7 +109,7 @@ export function BrandSetupScreen() {
  *  button is never a dead end. */
 function blockingField(name: string, industry: string): string | null {
   if (name.trim().length < 2)
-    return "Add a brand name of at least 2 characters to continue.";
-  if (industry.trim().length < 2) return "Add your industry to continue.";
+    return tr("Add a brand name of at least 2 characters to continue.");
+  if (industry.trim().length < 2) return tr("Add your industry to continue.");
   return null;
 }

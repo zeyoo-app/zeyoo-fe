@@ -2,6 +2,7 @@
 
 import { cn } from '../lib/cn';
 import type { Choice } from './ChoiceChips';
+import { tr } from '@/shared/i18n';
 
 interface MultiChoiceChipsProps<TValue extends string> {
   choices: Choice<TValue>[];
@@ -36,7 +37,7 @@ export function MultiChoiceChips<TValue extends string>({
                 : 'border-border bg-surface-raised text-text hover:bg-surface-hover',
             )}
           >
-            {choice.label}
+            {tr(choice.label)}
           </button>
         );
       })}

@@ -62,7 +62,7 @@ export function AdminCategoriesScreen() {
             <Card className="divide-y divide-border p-0">
               {categories.map((category) => (
                 <p key={category.id} className="px-4 py-3 text-sm text-text">
-                  {category.name}
+                  {tr(category.name)}
                 </p>
               ))}
             </Card>

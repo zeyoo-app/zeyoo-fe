@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { Logo } from "@/design-system";
 import { tr } from "@/shared/i18n";
+import { LocaleSwitcher } from "@/shared/shell/LocaleSwitcher";
 
 /** Centered card layout shared by every auth screen. */
 export function AuthShell({
@@ -20,7 +21,7 @@ export function AuthShell({
             <Logo height={30} />
           </Link>
           {tagline ? (
-            <p className="text-sm text-text-muted">{tagline}</p>
+            <p className="text-sm text-text-muted">{tr(tagline)}</p>
           ) : null}
         </div>
         <div className="flex flex-col gap-4">{children}</div>
@@ -38,9 +39,12 @@ export function AuthTopShell({ children }: { children: ReactNode }) {
   return (
     <main className="flex min-h-dvh flex-col bg-bg px-4 py-12">
       <div className="mx-auto flex w-full max-w-sm flex-1 flex-col gap-4">
-        <Link href="/" aria-label={tr("Zeyoo home")} className="w-fit">
-          <Logo height={37} />
-        </Link>
+        <div className="flex items-center justify-between">
+          <Link href="/" aria-label={tr("Zeyoo home")} className="w-fit">
+            <Logo height={37} />
+          </Link>
+          <LocaleSwitcher />
+        </div>
         {children}
       </div>
     </main>
@@ -52,7 +56,7 @@ export function OrDivider({ label }: { label: string }) {
   return (
     <div className="flex items-center gap-3">
       <span className="h-px flex-1 bg-border" />
-      <span className="text-xs text-text-tertiary">{label}</span>
+      <span className="text-xs text-text-tertiary">{tr(label)}</span>
       <span className="h-px flex-1 bg-border" />
     </div>
   );

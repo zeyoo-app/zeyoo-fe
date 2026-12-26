@@ -151,7 +151,7 @@ export function SubmittedCard({
         <h2 className="font-display text-lg font-semibold text-text">
           {tr("Your submission")}
         </h2>
-        <Badge tone={status.tone}>{status.label}</Badge>
+        <Badge tone={status.tone}>{tr(status.label)}</Badge>
       </div>
       {submission.posts.length > 0 ? (
         <ul className="flex flex-col gap-1">

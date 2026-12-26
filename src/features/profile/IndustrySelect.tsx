@@ -23,7 +23,7 @@ interface IndustrySelectProps {
 export function IndustrySelect({
   value,
   onChange,
-  label = "Industry",
+  label = tr("Industry"),
   error,
 }: IndustrySelectProps) {
   const { data, isLoading } = useCampaignCategories();
@@ -36,7 +36,7 @@ export function IndustrySelect({
         value={value}
         placeholder={tr("Select industry")}
         onPress={() => setOpen(true)}
-        accessibilityLabel="Select industry"
+        accessibilityLabel={tr("Select industry")}
         error={error}
         trailing={
           <ChevronDown
@@ -55,7 +55,7 @@ export function IndustrySelect({
               setOpen(false);
             }}
           >
-            {category.name}
+            {tr(category.name)}
           </Button>
         ))}
         {!isLoading && data?.length === 0 ? (

@@ -1,6 +1,7 @@
 'use client';
 
 import { cn } from '../lib/cn';
+import { tr } from '@/shared/i18n';
 
 export interface TabItem<TValue extends string> {
   value: TValue;
@@ -42,11 +43,11 @@ export function TabBar<TValue extends string>({
               selected ? 'border-primary text-text' : 'border-transparent text-text-muted hover:text-text',
             )}
           >
-            <span className="truncate">{tab.label}</span>
+            <span className="truncate">{tr(tab.label)}</span>
             {badge > 0 ? (
               <span
                 className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-on-primary"
-                aria-label={`${badge} waiting`}
+                aria-label={tr("{count} waiting", { count: badge })}
               >
                 {badge > 99 ? '99+' : badge}
               </span>

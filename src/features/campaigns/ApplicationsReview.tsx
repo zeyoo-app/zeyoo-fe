@@ -19,7 +19,9 @@ import {
   useReviewApplication,
 } from "../submissions/hooks";
 import { useCreatorPublicProfile } from "./hooks";
+import { CreatorAchievementsSection } from "../gamification/CreatorAchievementsSection";
 import { tr } from "@/shared/i18n";
+import { dateLocale } from '@/shared/i18n';
 
 const STATUS: Record<
   CampaignApplication["status"],
@@ -80,7 +82,7 @@ export function ApplicationsReview({ campaignId }: { campaignId: string }) {
                 </p>
               </div>
               <Badge tone={STATUS[application.status].tone}>
-                {STATUS[application.status].label}
+                {tr(STATUS[application.status].label)}
               </Badge>
               <ChevronRight className="size-4 shrink-0 text-text-tertiary rtl:rotate-180" />
             </button>
@@ -232,6 +234,8 @@ function ApplicantDialog({
                 )}
               </Detail>
 
+              <CreatorAchievementsSection creatorId={application.creatorId} />
+
               <Detail title={tr("On Zeyoo")}>
                 <div className="flex gap-8">
                   <Stat
@@ -247,7 +251,7 @@ function ApplicantDialog({
                   {tr("Member since")}{" "}
                   {new Date(
                     profile.data.trackRecord.memberSince,
-                  ).toLocaleDateString(undefined, {
+                  ).toLocaleDateString(dateLocale(), {
                     month: "long",
                     year: "numeric",
                   })}
@@ -284,7 +288,7 @@ function ApplicantDialog({
           ) : (
             <p className="text-sm text-text-muted">
               {tr("You")}{" "}
-              {application.status === "approved" ? "approved" : "declined"}{" "}
+              {application.status === "approved" ? tr("approved") : tr("declined")}{" "}
               {tr("this application.")}
             </p>
           )}
@@ -318,7 +322,7 @@ function Stat({ value, label }: { value: number; label: string }) {
 function countryName(code: string): string {
   try {
     return (
-      new Intl.DisplayNames(undefined, { type: "region" }).of(code) ?? code
+      new Intl.DisplayNames(dateLocale(), { type: "region" }).of(code) ?? code
     );
   } catch {
     return code;

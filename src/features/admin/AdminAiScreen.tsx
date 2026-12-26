@@ -192,7 +192,7 @@ function ChooserCard({ settings }: { settings: AiSettings }) {
       />
       {status && !status.configured ? (
         <p className="text-sm text-text-muted">
-          {tr("Not set up yet. {value}", { value: PROVIDER_SETUP[provider] })}
+          {tr("Not set up yet. {value}", { value: tr(PROVIDER_SETUP[provider]) })}
         </p>
       ) : (
         <div className="flex flex-col gap-2">

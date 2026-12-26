@@ -10,7 +10,7 @@ import {
   PHONE_COUNTRIES,
   type PhoneCountry,
 } from "./countries";
-import { tr } from "@/shared/i18n";
+import { dateLocale, tr } from "@/shared/i18n";
 
 interface PhoneInputProps {
   label?: string;
@@ -19,8 +19,15 @@ interface PhoneInputProps {
   error?: ReactNode;
 }
 
+/** The country's name in the page language; the stored English one outside Arabic. */
+function countryLabel(country: PhoneCountry): string {
+  const locale = dateLocale();
+  if (!locale) return country.name;
+  return new Intl.DisplayNames(locale, { type: "region" }).of(country.code) ?? country.name;
+}
+
 export function PhoneInput({
-  label = "Phone number",
+  label = tr("Phone number"),
   value,
   onChange,
   error,
@@ -74,7 +81,7 @@ export function PhoneInput({
         >
           {PHONE_COUNTRIES.map((option) => (
             <option key={option.code} value={option.code}>
-              {option.flag} {option.name} ({option.dialCode})
+              {option.flag} {countryLabel(option)} ({option.dialCode})
             </option>
           ))}
         </select>

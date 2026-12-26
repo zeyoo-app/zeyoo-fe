@@ -31,7 +31,7 @@ export const ssoAr: Record<string, string> = {
     'يمكن لمالك المؤسسة فقط إدارة تسجيل الدخول الموحّد.',
   'Single sign-on is not turned on for your organization': 'تسجيل الدخول الموحّد غير مفعّل لمؤسستك',
   'SSO with Microsoft Entra ID, Google Workspace, Okta or any SAML or OIDC provider is part of the Enterprise plan. Contact Zeyoo support to turn it on.':
-    'تسجيل الدخول الموحّد عبر Microsoft Entra ID أو Google Workspace أو Okta أو أي مزوّد SAML أو OIDC جزء من باقة المؤسسات. تواصل مع دعم Zeyoo لتفعيله.',
+    'تسجيل الدخول الموحّد عبر Microsoft Entra ID أو Google Workspace أو Okta أو أي مزوّد SAML أو OIDC جزء من باقة المؤسسات. تواصل مع دعم زيو لتفعيله.',
   'Step {step}': 'الخطوة {step}',
   Done: 'تم',
   'Copy {label}': 'نسخ {label}',

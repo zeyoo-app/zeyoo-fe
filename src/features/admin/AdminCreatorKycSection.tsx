@@ -21,6 +21,7 @@ import {
   useRecordKycDocumentCheck,
   useSetKycLimits,
 } from "./hooks";
+import { dateLocale } from '@/shared/i18n';
 
 const DOCUMENT_LABEL: Record<IdDocumentType, string> = {
   NATIONAL_ID: "National ID (Nafath)",
@@ -107,7 +108,7 @@ function DocumentCheck({ userId, status }: { userId: string; status: AdminKycSta
         {status.idDocument
           ? tr("{document} checked on {date}", {
               document: tr(DOCUMENT_LABEL[status.idDocument.type]),
-              date: new Date(status.idDocument.checkedAt).toLocaleDateString(),
+              date: new Date(status.idDocument.checkedAt).toLocaleDateString(dateLocale()),
             })
           : tr("Not checked yet. Record it once you have seen the creator's national ID or passport.")}
       </p>
@@ -184,7 +185,7 @@ function LimitOverride({ userId, status }: { userId: string; status: AdminKycSta
       <p className="text-sm text-text-muted">
         {status.override.at
           ? tr("Last changed on {date}: {note}", {
-              date: new Date(status.override.at).toLocaleDateString(),
+              date: new Date(status.override.at).toLocaleDateString(dateLocale()),
               note: status.override.note ?? "",
             })
           : tr("Tier defaults apply. Leave a field empty to keep the default. Changes are recorded in the audit log.")}

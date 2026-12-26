@@ -40,7 +40,7 @@ const COLUMNS: Column<AdminFunding>[] = [
   {
     header: "Status",
     cell: (funding) => (
-      <Badge tone={TONE[funding.status]}>{LABEL[funding.status]}</Badge>
+      <Badge tone={TONE[funding.status]}>{tr(LABEL[funding.status])}</Badge>
     ),
   },
   { header: "Started", cell: (funding) => formatDateTime(funding.createdAt) },

@@ -39,6 +39,8 @@ export function CodeInput({
 
   return (
     <div
+      // A code is read and typed left to right in Arabic too.
+      dir="ltr"
       className="relative flex gap-2.5"
       onClick={() => inputRef.current?.focus()}
       role="presentation"

@@ -30,7 +30,7 @@ export const nearbyAr: Record<string, string> = {
   'Campaign type': 'نوع الحملة',
   'All': 'الكل',
   'Cash': 'نقدي',
-  'Perks': 'مزايا',
+  'Perks': 'هدايا',
   'Paused': 'متوقفة',
   'Nothing nearby yet': 'لا توجد حملات قريبة بعد',
   'No live campaigns within {distance} km. Try a wider distance or check back soon.':

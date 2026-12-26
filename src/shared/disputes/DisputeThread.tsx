@@ -5,6 +5,7 @@ import { Badge, Card, cn } from "@/design-system";
 
 import { AUTHOR_LABEL, disputeStatusPresentation } from "./presentation";
 import { tr } from "@/shared/i18n";
+import { dateLocale } from '@/shared/i18n';
 
 /** The status explanation and message history of a dispute, for users and admins alike. */
 export function DisputeThread({
@@ -19,7 +20,7 @@ export function DisputeThread({
   return (
     <div className="flex flex-col gap-3">
       <Card className="flex flex-col items-start gap-2 p-4">
-        <Badge tone={status.tone}>{status.label}</Badge>
+        <Badge tone={status.tone}>{tr(status.label)}</Badge>
         <p className="text-sm text-text-muted">
           {viewer === "admin"
             ? tr("Opened by {openedByName}.", {
@@ -42,10 +43,10 @@ export function DisputeThread({
                 ? tr("You (support)")
                 : viewer === "admin" && event.author === "other"
                   ? dispute.openedByName
-                  : AUTHOR_LABEL[event.author]}
+                  : tr(AUTHOR_LABEL[event.author])}
             </p>
             <p className="text-xs text-text-tertiary">
-              {new Date(event.date).toLocaleString()}
+              {new Date(event.date).toLocaleString(dateLocale())}
             </p>
           </div>
           <p className="mt-1 whitespace-pre-wrap text-sm text-text">

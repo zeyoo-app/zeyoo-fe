@@ -81,11 +81,11 @@ export function AdminSignInScreen() {
     waitSeconds === null
       ? error
       : remaining > 0
-        ? `Please wait ${remaining} ${remaining === 1 ? "second" : "seconds"} before requesting another code.`
+        ? tr("Please wait {remaining} {seconds} before requesting another code.", { remaining, seconds: remaining === 1 ? "second" : "seconds" })
         : null;
 
   return (
-    <AuthShell tagline="Zeyoo back office">
+    <AuthShell tagline={tr("Zeyoo back office")}>
       {awaitingCode ? (
         <>
           <p className="text-[15px] text-text-muted">

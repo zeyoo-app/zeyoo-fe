@@ -83,28 +83,28 @@ export function NotificationPreferencesScreen() {
             <Card className="flex flex-col px-5 py-0">
               <div className="flex items-center justify-between gap-4 py-3.5">
                 <div className="min-w-0">
-                  <p className="text-[15px] text-text">{PUSH_ROW.title}</p>
-                  <p className="text-xs text-text-muted">{PUSH_ROW.hint}</p>
+                  <p className="text-[15px] text-text">{tr(PUSH_ROW.title)}</p>
+                  <p className="text-xs text-text-muted">{tr(PUSH_ROW.hint)}</p>
                 </div>
                 <Switch
                   checked={prefs.pushEnabled}
                   onChange={(value) =>
                     update.mutate({ ...prefs, pushEnabled: value })
                   }
-                  label={PUSH_ROW.title}
+                  label={tr(PUSH_ROW.title)}
                 />
               </div>
               <div className="flex items-center justify-between gap-4 border-t border-border py-3.5">
                 <div className="min-w-0">
-                  <p className="text-[15px] text-text">{EMAIL_ROW.title}</p>
-                  <p className="text-xs text-text-muted">{EMAIL_ROW.hint}</p>
+                  <p className="text-[15px] text-text">{tr(EMAIL_ROW.title)}</p>
+                  <p className="text-xs text-text-muted">{tr(EMAIL_ROW.hint)}</p>
                 </div>
                 <Switch
                   checked={prefs.emailEnabled}
                   onChange={(value) =>
                     update.mutate({ ...prefs, emailEnabled: value })
                   }
-                  label={EMAIL_ROW.title}
+                  label={tr(EMAIL_ROW.title)}
                 />
               </div>
             </Card>
@@ -113,15 +113,15 @@ export function NotificationPreferencesScreen() {
                 <div key={row.key}>
                   <div className="flex items-center justify-between gap-4 py-3.5">
                     <div className="min-w-0">
-                      <p className="text-[15px] text-text">{row.title}</p>
-                      <p className="text-xs text-text-muted">{row.hint}</p>
+                      <p className="text-[15px] text-text">{tr(row.title)}</p>
+                      <p className="text-xs text-text-muted">{tr(row.hint)}</p>
                     </div>
                     <Switch
                       checked={prefs[row.key]}
                       onChange={(value) =>
                         update.mutate({ ...prefs, [row.key]: value })
                       }
-                      label={row.title}
+                      label={tr(row.title)}
                     />
                   </div>
                   {index < PREFERENCE_ROWS.length - 1 ? <Divider /> : null}
