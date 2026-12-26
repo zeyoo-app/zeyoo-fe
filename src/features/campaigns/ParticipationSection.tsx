@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { Badge, Button, Card, Field } from "@/design-system";
 import { useApi } from "@/shared/api";
 import { uploadVideo } from "@/shared/media/videoUpload";
-import type { Campaign, CreatorSubmission, PostPlatform } from "@/shared/api";
+import type { Campaign, CreatorSubmission, PostPlatform, SubmissionPost } from "@/shared/api";
 import { platformLabel } from "@/shared/format/platform";
 import {
   POST_LINK_PLACEHOLDERS,
@@ -198,10 +198,74 @@ export function SubmittedCard({
 }
 
 /** The platforms a creator can post on for this campaign, in the order the brand chose. */
-function campaignPlatforms(campaign: Campaign): PostPlatform[] {
+export function campaignPlatforms(campaign: Campaign): PostPlatform[] {
   return campaign.platforms.length > 0
     ? campaign.platforms
     : [campaign.platform];
+}
+
+/** Post links as typed, by platform. */
+export type PostLinks = Partial<Record<PostPlatform, string>>;
+
+/** The links filled in, and whether each is a link on its own platform. */
+export function readPostLinks(
+  platforms: PostPlatform[],
+  links: PostLinks,
+): { filled: SubmissionPost[]; valid: boolean } {
+  const filled = platforms
+    .map((platform) => ({ platform, url: (links[platform] ?? "").trim() }))
+    .filter((post) => post.url.length > 0);
+  return {
+    filled,
+    valid: filled.every((post) => postLinkProblem(post.url, post.platform) === null),
+  };
+}
+
+/** One link per platform the campaign runs on. */
+export function PostLinkFields({
+  platforms,
+  links,
+  onChange,
+}: {
+  platforms: PostPlatform[];
+  links: PostLinks;
+  onChange: (links: PostLinks) => void;
+}) {
+  return (
+    <>
+      {platforms.length > 1 ? (
+        <p className="text-xs text-text-muted">
+          {tr(
+            "Add a link for each platform you posted on. You need at least one.",
+          )}
+        </p>
+      ) : null}
+      {platforms.map((platform) => {
+        const value = links[platform] ?? "";
+        return (
+          <Field
+            key={platform}
+            label={tr("{platform} post link", {
+              platform: platformLabel(platform),
+            })}
+            placeholder={POST_LINK_PLACEHOLDERS[platform]}
+            inputMode="url"
+            autoCapitalize="none"
+            autoCorrect="off"
+            value={value}
+            onChange={(event) =>
+              onChange({ ...links, [platform]: event.target.value })
+            }
+            error={
+              value.trim()
+                ? (postLinkProblem(value, platform) ?? undefined)
+                : undefined
+            }
+          />
+        );
+      })}
+    </>
+  );
 }
 
 /**
@@ -231,7 +295,7 @@ export function SubmitForm({
   const resubmit = useResubmit();
   const platforms = campaignPlatforms(campaign);
   // A revision starts from the links the creator sent last time.
-  const [links, setLinks] = useState<Partial<Record<PostPlatform, string>>>(
+  const [links, setLinks] = useState<PostLinks>(
     () =>
       Object.fromEntries(
         (revisionOf?.posts ?? []).map((post) => [post.platform, post.url]),
@@ -242,12 +306,7 @@ export function SubmitForm({
   const pending = submit.isPending || resubmit.isPending;
   const error = submit.error ?? resubmit.error;
 
-  const filled = platforms
-    .map((platform) => ({ platform, url: (links[platform] ?? "").trim() }))
-    .filter((post) => post.url.length > 0);
-  const linksValid = filled.every(
-    (post) => postLinkProblem(post.url, post.platform) === null,
-  );
+  const { filled, valid: linksValid } = readPostLinks(platforms, links);
   // A video still uploading holds the button, so it isn't silently left out.
   const ready = filled.length > 0 && linksValid && !uploading;
   const canSubmit = ready && !pending && !blocked;
@@ -270,42 +329,7 @@ export function SubmitForm({
 
   return (
     <div className="mt-3 flex flex-col gap-3">
-      <>
-        {platforms.length > 1 ? (
-          <p className="text-xs text-text-muted">
-            {tr(
-              "Add a link for each platform you posted on. You need at least one.",
-            )}
-          </p>
-        ) : null}
-        {platforms.map((platform) => {
-          const value = links[platform] ?? "";
-          return (
-            <Field
-              key={platform}
-              label={tr("{platform} post link", {
-                platform: platformLabel(platform),
-              })}
-              placeholder={POST_LINK_PLACEHOLDERS[platform]}
-              inputMode="url"
-              autoCapitalize="none"
-              autoCorrect="off"
-              value={value}
-              onChange={(event) =>
-                setLinks((current) => ({
-                  ...current,
-                  [platform]: event.target.value,
-                }))
-              }
-              error={
-                value.trim()
-                  ? (postLinkProblem(value, platform) ?? undefined)
-                  : undefined
-              }
-            />
-          );
-        })}
-      </>
+      <PostLinkFields platforms={platforms} links={links} onChange={setLinks} />
       <div className="flex flex-col gap-1.5">
         <p className="text-[13px] font-medium text-text-muted">
           {tr("Original video (optional)")}
@@ -345,7 +369,7 @@ type UploadState =
  * Chooses a video and uploads it straight to storage with live progress (contract §1.3,
  * "upload or link"). Reports the stored URL once the server has confirmed it arrived.
  */
-function VideoUploadField({
+export function VideoUploadField({
   onUploaded,
   onUploadingChange,
 }: {

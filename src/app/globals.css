@@ -88,6 +88,11 @@
   * {
     border-color: var(--border);
   }
+  /* Web addresses read left to right on Arabic pages too, so their slashes stay in place. */
+  [dir="rtl"] input:is([type="url"], [inputmode="url"]) {
+    direction: ltr;
+    text-align: right;
+  }
 }
 
 body {

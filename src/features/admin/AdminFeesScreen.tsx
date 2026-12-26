@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 
-import { AsyncContent, Button, Card, EmptyState, Field, SelectInput } from '@/design-system';
+import { AsyncContent, Button, Card, EmptyState, Field, SelectInput, Switch } from '@/design-system';
 import type { PlatformSettings } from '@/shared/api';
 
 import { AdminPageHeader } from './DataTable';
@@ -35,6 +35,7 @@ export function AdminFeesScreen() {
         subtitle={tr("Zeyoo's fee on Cash campaigns and how long creators' new earnings wait by risk level. Changes apply to the next payment; money already paid keeps its fee.")}
       />
       <PlatformSettingsCard />
+      <ClippingSettingsCard />
       <FeeOverridesCard />
     </>
   );
@@ -102,6 +103,49 @@ function PlatformSettingsForm({ settings }: { settings: PlatformSettings }) {
         }
       >
         {tr("Save defaults")}
+      </Button>
+    </Card>
+  );
+}
+
+function ClippingSettingsCard() {
+  const settings = usePlatformSettings().data;
+  return settings ? <ClippingSettingsForm key={settings.updatedAt} settings={settings} /> : null;
+}
+
+const MAX_CLIP_MINUTES = 100_000;
+
+function ClippingSettingsForm({ settings }: { settings: PlatformSettings }) {
+  const update = useUpdatePlatformSettings();
+  const [minutes, setMinutes] = useState(String(settings.clipMonthlyMinutes));
+  const [watermark, setWatermark] = useState(settings.clipWatermark);
+  const valid = /^\d+$/.test(minutes) && Number(minutes) <= MAX_CLIP_MINUTES;
+  return (
+    <Card className="mb-5 flex flex-col gap-4 p-4">
+      <h2 className="text-sm font-semibold text-text">{tr("Clips made in Zeyoo")}</h2>
+      <Field
+        label={tr("Find clips: minutes of video per creator each month")}
+        inputMode="numeric"
+        value={minutes}
+        onChange={(event) => setMinutes(event.target.value)}
+      />
+      <div className="flex items-center justify-between gap-4">
+        <p className="text-sm text-text">{tr("Put a small Zeyoo mark on clips made in Zeyoo")}</p>
+        <Switch
+          checked={watermark}
+          onChange={setWatermark}
+          label={tr("Put a small Zeyoo mark on clips made in Zeyoo")}
+        />
+      </div>
+      {update.error ? <p className="text-xs text-danger">{errorText(update.error, tr("Could not save the settings."))}</p> : null}
+      <Button
+        size="sm"
+        fullWidth={false}
+        disabled={!valid}
+        loading={update.isPending}
+        onClick={() => update.mutate({ clipMonthlyMinutes: Number(minutes), clipWatermark: watermark })}
+      >
+        {tr("Save clip settings")}
       </Button>
     </Card>
   );

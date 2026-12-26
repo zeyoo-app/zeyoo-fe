@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { useApi } from '@/shared/api';
+import { queryKeys, useApi } from '@/shared/api';
 import type { AdminCampaignStatus, AdminUserQuery, AiProviderId, StaffRole } from '@/shared/api';
 
 const ROOT = ['admin'] as const;
@@ -114,6 +114,34 @@ export function useSetUserSuspended() {
   return useMutation({
     mutationFn: (input: { userId: string; suspended: boolean }) => api.setAdminUserSuspended(input),
     onSuccess: refresh,
+  });
+}
+
+/** A Clipping campaign's source videos, blocked ones included. */
+export function useAdminClipSources(campaignId: string) {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.adminClipSources(campaignId),
+    queryFn: () => api.getAdminClipSources(campaignId),
+  });
+}
+
+export function useBlockClipSource(campaignId: string) {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ sourceId, reason }: { sourceId: string; reason: string }) =>
+      api.blockClipSource(sourceId, reason),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.adminClipSources(campaignId) }),
+  });
+}
+
+export function useUnblockClipSource(campaignId: string) {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (sourceId: string) => api.unblockClipSource(sourceId),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.adminClipSources(campaignId) }),
   });
 }
 

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Gift, Hourglass } from "lucide-react";
+import { ChevronRight, Gift, Hourglass } from "lucide-react";
 
 import {
   AsyncContent,
@@ -11,16 +11,17 @@ import {
   Button,
   Card,
   EmptyState,
-  Modal,
   PageHeader,
-  Textarea,
 } from "@/design-system";
 import type { CreatorSubmission, PerkParticipation } from "@/shared/api";
 import { formatCount, formatMoney } from "@/shared/money/money";
 
 import { useOpenDispute } from "@/shared/disputes/hooks";
 import { useMyFraudCases } from "@/shared/fraud/hooks";
+import { AppealModal } from "./AppealModal";
+import { groupClips } from "./groupClips";
 import { useMyApplications, useMyCountedViews, useMySubmissions } from "./hooks";
+import { clipCount } from "../clipping/clipCount";
 import { tr } from "@/shared/i18n";
 import { automaticReviewReason, exclusionLabel } from "@/shared/views/countedViews";
 import { useMyParticipations } from "../perks/hooks";
@@ -78,13 +79,17 @@ export function MySubmissionsScreen() {
               {holding.map((participation) => (
                 <JoinedCampaignRow key={participation.id} participation={participation} />
               ))}
-              {submissions.map((submission) => (
-                <SubmissionRow
-                  key={submission.id}
-                  submission={submission}
-                  participation={participationFor(submission.campaignId)}
-                />
-              ))}
+              {groupClips(submissions).map(({ submission, clips }) =>
+                clips > 0 ? (
+                  <ClipsRow key={submission.campaignId} submission={submission} clips={clips} />
+                ) : (
+                  <SubmissionRow
+                    key={submission.id}
+                    submission={submission}
+                    participation={participationFor(submission.campaignId)}
+                  />
+                ),
+              )}
             </div>
           )
         }
@@ -101,15 +106,7 @@ function SubmissionRow({
   /** Set for a Perk campaign: the perk stands in for the earnings. */
   participation?: PerkParticipation;
 }) {
-  const router = useRouter();
-  const dispute = useOpenDispute();
-  const fraudCases = useMyFraudCases();
-  const openReview = (fraudCases.data ?? []).find(
-    (item) =>
-      item.campaignId === submission.campaignId && item.status === "open",
-  );
   const [appealing, setAppealing] = useState(false);
-  const [reason, setReason] = useState("");
 
   return (
     <Card className="p-4">
@@ -167,47 +164,7 @@ function SubmissionRow({
         <p className="mt-2 text-xs text-text-muted">{tr("Spot released")}</p>
       ) : null}
 
-      {submission.earningsPaused ? (
-        <div className="mt-2 flex flex-col gap-2">
-          <p className="text-xs text-warning">
-            {tr(
-              openReview?.automatic
-                ? "Earnings paused. Your views show signs of bots or bought views, so Zeyoo is reviewing this campaign and new views are not being added to your earnings. What you already earned is safe."
-                : "Earnings paused. The brand has this campaign under review, so new views are not being added to your earnings. What you already earned is safe.",
-            )}
-            {openReview?.automatic
-              ? automaticReviewReason(openReview.signals)
-                ? ` ${automaticReviewReason(openReview.signals)}`
-                : ""
-              : openReview?.note
-                ? tr(" Brand's note: {note}", { note: openReview.note })
-                : ""}
-          </p>
-          {openReview ? (
-            <Button
-              size="sm"
-              variant="secondary"
-              fullWidth={false}
-              loading={dispute.isPending}
-              onClick={() =>
-                dispute.mutate(
-                  {
-                    subjectType: "fraud_case",
-                    subjectId: openReview.id,
-                    reason: tr("I disagree with the review on \"{campaignTitle}\".", { campaignTitle: submission.campaignTitle }),
-                  },
-                  {
-                    onSuccess: (created) =>
-                      router.push(`/disputes/${created.id}`),
-                  },
-                )
-              }
-            >
-              {tr("Dispute this review")}
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
+      <PausedEarnings submission={submission} />
       {submission.onHold ? (
         <p className="mt-2 text-xs text-warning">
           {tr("Payout on hold — {holdReason}.", {
@@ -245,41 +202,86 @@ function SubmissionRow({
         </div>
       ) : null}
 
-      <Modal
-        open={appealing}
-        onClose={() => setAppealing(false)}
-        title={tr("Appeal this decision")}
-      >
-        <p className="text-sm text-text-muted">
-          {tr(
-            "Explain why this submission met the brief. Zeyoo support reviews it and replies in the dispute thread. If it is upheld, your submission is approved.",
-          )}
-        </p>
-        <Textarea
-          placeholder={tr("Your appeal")}
-          value={reason}
-          onChange={(event) => setReason(event.target.value)}
-        />
+      {appealing ? (
+        <AppealModal submissionId={submission.id} onClose={() => setAppealing(false)} />
+      ) : null}
+    </Card>
+  );
+}
+
+/** Why new views aren't earning, and a way to disagree. */
+function PausedEarnings({ submission }: { submission: CreatorSubmission }) {
+  const router = useRouter();
+  const dispute = useOpenDispute();
+  const fraudCases = useMyFraudCases();
+  const openReview = (fraudCases.data ?? []).find(
+    (item) =>
+      item.campaignId === submission.campaignId && item.status === "open",
+  );
+  if (!submission.earningsPaused) return null;
+
+  return (
+    <div className="mt-2 flex flex-col gap-2">
+      <p className="text-xs text-warning">
+        {tr(
+          openReview?.automatic
+            ? "Earnings paused. Your views show signs of bots or bought views, so Zeyoo is reviewing this campaign and new views are not being added to your earnings. What you already earned is safe."
+            : "Earnings paused. The brand has this campaign under review, so new views are not being added to your earnings. What you already earned is safe.",
+        )}
+        {openReview?.automatic
+          ? automaticReviewReason(openReview.signals)
+            ? ` ${automaticReviewReason(openReview.signals)}`
+            : ""
+          : openReview?.note
+            ? tr(" Brand's note: {note}", { note: openReview.note })
+            : ""}
+      </p>
+      {openReview ? (
         <Button
-          disabled={reason.trim().length < 3 || dispute.isPending}
+          size="sm"
+          variant="secondary"
+          fullWidth={false}
           loading={dispute.isPending}
           onClick={() =>
             dispute.mutate(
               {
-                subjectType: "submission",
-                subjectId: submission.id,
-                reason: reason.trim(),
+                subjectType: "fraud_case",
+                subjectId: openReview.id,
+                reason: tr("I disagree with the review on \"{campaignTitle}\".", { campaignTitle: submission.campaignTitle }),
               },
               {
                 onSuccess: (created) =>
-                  router.replace(`/disputes/${created.id}`),
+                  router.push(`/disputes/${created.id}`),
               },
             )
           }
         >
-          {tr("Submit appeal")}
+          {tr("Dispute this review")}
         </Button>
-      </Modal>
+      ) : null}
+    </div>
+  );
+}
+
+/** All of a clipper's clips on one campaign, as one row that opens them. */
+function ClipsRow({ submission, clips }: { submission: CreatorSubmission; clips: number }) {
+  return (
+    <Card className="p-4">
+      <Link
+        href={`/creator/campaigns/${submission.campaignId}/clips?tab=sent`}
+        className="flex items-center justify-between gap-3 rounded-lg hover:opacity-80"
+      >
+        <div className="min-w-0">
+          <p className="font-medium text-text">{submission.campaignTitle}</p>
+          <p className="text-xs text-text-muted">{submission.brandName}</p>
+          <p className="mt-3 flex items-center gap-4 text-sm text-text">
+            <span>{clipCount(clips)}</span>
+            <span className="font-numeric text-green-text">{formatMoney(submission.earning)}</span>
+          </p>
+        </div>
+        <ChevronRight className="size-4 shrink-0 text-text-tertiary rtl:-scale-x-100" aria-hidden />
+      </Link>
+      <PausedEarnings submission={submission} />
     </Card>
   );
 }

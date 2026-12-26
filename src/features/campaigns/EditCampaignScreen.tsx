@@ -16,6 +16,13 @@ import { BackButton } from "@/shared/nav/BackButton";
 
 import { useCampaign, useUpdateCampaign } from "./hooks";
 import { AudienceFields } from "./AudienceFields";
+import {
+  clipTermsDraft,
+  clipTermsProblems,
+  toClipTermsUpdate,
+} from "../clipping/clipTerms";
+import { AutoApproveField, ClipTermsFields } from "../clipping/ClipTermsFields";
+import { dayEnd, pickedDay } from "@/shared/format/pickedDay";
 import { tr } from "@/shared/i18n";
 
 /** Splits "#a, #b c" into ["#a", "#b", "#c"], adding the prefix where it is missing. */
@@ -53,7 +60,7 @@ export function EditCampaignScreen({ campaignId }: { campaignId: string }) {
 function EditForm({ campaign }: { campaign: Campaign }) {
   const router = useRouter();
   const update = useUpdateCampaign();
-  const originalEnd = campaign.endDate ? campaign.endDate.slice(0, 10) : "";
+  const originalEnd = pickedDay(campaign.endDate);
   const [title, setTitle] = useState(campaign.title);
   const [brief, setBrief] = useState(campaign.brief);
   const [goals, setGoals] = useState(campaign.goals ?? "");
@@ -69,10 +76,25 @@ function EditForm({ campaign }: { campaign: Campaign }) {
   );
   const [endDate, setEndDate] = useState(originalEnd);
 
+  const [clipTerms, setClipTerms] = useState(() => clipTermsDraft(campaign));
+
   const live = campaign.status === "live";
+  // Clips are checked against the tags, so on a live Clipping campaign they stay put.
+  const tagsLocked = live && Boolean(clipTerms);
+  const clipProblems =
+    clipTerms && !live
+      ? clipTermsProblems(clipTerms, {
+          budget: campaign.budget,
+          maxPerCreator: campaign.perCreatorCap,
+          startDate: pickedDay(campaign.startDate),
+          endDate,
+        })
+      : {};
   const endValid = !live || !originalEnd || !endDate || endDate >= originalEnd;
   const valid =
-    title.trim().length >= 3 && brief.trim().length > 10 && endValid;
+    title.trim().length >= 3 && brief.trim().length > 10 &&
+    endValid &&
+    Object.keys(clipProblems).length === 0;
 
   if (campaign.status === "closed") {
     return (
@@ -94,12 +116,17 @@ function EditForm({ campaign }: { campaign: Campaign }) {
           .split("\n")
           .map((rule) => rule.trim())
           .filter(Boolean),
-        hashtags: parseTags(hashtags, "#"),
-        mentions: parseTags(mentions, "@"),
+        hashtags: tagsLocked ? undefined : parseTags(hashtags, "#"),
+        mentions: tagsLocked ? undefined : parseTags(mentions, "@"),
         endDate:
           endDate && endDate !== originalEnd
-            ? new Date(`${endDate}T23:59:59`).toISOString()
+            ? dayEnd(endDate)
             : undefined,
+        clipTerms: clipTerms
+          ? live
+            ? { autoApprove: clipTerms.autoApprove }
+            : toClipTermsUpdate(clipTerms, campaign.budget.currency)
+          : undefined,
       },
       { onSuccess: () => router.push(`/brand/campaigns/${campaign.id}`) },
     );
@@ -137,16 +164,26 @@ function EditForm({ campaign }: { campaign: Campaign }) {
         value={rules}
         onChange={(event) => setRules(event.target.value)}
       />
-      <Field
-        label={tr("Required Hashtags")}
-        value={hashtags}
-        onChange={(event) => setHashtags(event.target.value)}
-      />
-      <Field
-        label={tr("Required Mentions")}
-        value={mentions}
-        onChange={(event) => setMentions(event.target.value)}
-      />
+      {tagsLocked ? (
+        <p className="text-xs text-text-muted">
+          {tr(
+            "Hashtags and mentions can't change on a live clipping campaign, because clips are checked against them.",
+          )}
+        </p>
+      ) : (
+        <>
+          <Field
+            label={tr("Required Hashtags")}
+            value={hashtags}
+            onChange={(event) => setHashtags(event.target.value)}
+          />
+          <Field
+            label={tr("Required Mentions")}
+            value={mentions}
+            onChange={(event) => setMentions(event.target.value)}
+          />
+        </>
+      )}
       <Field
         label={live ? tr("End Date (can only move later)") : tr("End Date")}
         type="date"
@@ -159,6 +196,19 @@ function EditForm({ campaign }: { campaign: Campaign }) {
             : tr("A live campaign can be extended, not shortened.")
         }
       />
+      {!clipTerms ? null : live ? (
+        <AutoApproveField
+          value={clipTerms.autoApprove}
+          onChange={(autoApprove) => setClipTerms({ ...clipTerms, autoApprove })}
+        />
+      ) : (
+        <ClipTermsFields
+          value={clipTerms}
+          onChange={setClipTerms}
+          problems={clipProblems}
+          endDate={endDate}
+        />
+      )}
       {update.error ? (
         <p className="text-xs text-danger">
           {update.error instanceof Error

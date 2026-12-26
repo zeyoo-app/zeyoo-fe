@@ -3,6 +3,7 @@ import { ExternalLink } from "lucide-react";
 
 import { Badge, Card } from "@/design-system";
 import type { Campaign } from "@/shared/api";
+import { formatPickedDay } from "@/shared/format/pickedDay";
 import { tr } from "@/shared/i18n";
 import { dateLocale } from '@/shared/i18n';
 
@@ -55,12 +56,12 @@ export function CampaignRequirementsSection({
           <div className="flex flex-wrap gap-2">
             {hashtags.map((tag) => (
               <Badge key={tag} tone="accent">
-                {tag}
+                <bdi>{tag}</bdi>
               </Badge>
             ))}
             {mentions.map((mention) => (
               <Badge key={mention} tone="neutral">
-                {mention}
+                <bdi>{mention}</bdi>
               </Badge>
             ))}
           </div>
@@ -145,7 +146,7 @@ export function CampaignScheduleSection({ campaign }: { campaign: Campaign }) {
         {campaign.endDate ? (
           <div className="flex justify-between">
             <span className="text-text-muted">{tr("Ends")}</span>
-            <span className="text-text">{formatDate(campaign.endDate)}</span>
+            <span className="text-text">{formatPickedDay(campaign.endDate)}</span>
           </div>
         ) : null}
         {campaign.status === "live" && daysLeft !== null ? (

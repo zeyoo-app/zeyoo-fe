@@ -28,6 +28,7 @@ import type {
   Submission,
   SubmissionHistory,
   SubmissionPost,
+  SubmittedClip,
 } from "@/shared/api";
 import { platformLabel } from "@/shared/format/platform";
 import { formatRelativeTime } from "@/shared/format/relativeTime";
@@ -51,6 +52,10 @@ import {
   useTrackViews,
   type ViewEntry,
 } from "../submissions/hooks";
+import { ClipChecks } from "../clipping/ClipChecks";
+import { ClipVideo } from "../clipping/ClipVideo";
+import { useRecheckClip, useSubmittedClips } from "../clipping/hooks";
+import { ClipViews } from "../clipping/SubmittedClipCard";
 import { tr } from "@/shared/i18n";
 import { riskWarning } from "@/shared/views/countedViews";
 
@@ -76,6 +81,8 @@ export function SubmissionDetailScreen({
   const campaign = useCampaign(campaignId);
   const submissions = useCampaignSubmissions(campaignId);
   const submission = submissions.data?.find((item) => item.id === submissionId);
+  const clips = useSubmittedClips(campaignId, Boolean(campaign.data?.clipTerms));
+  const clip = clips.data?.find((item) => item.submissionId === submissionId);
 
   return (
     <>
@@ -95,6 +102,8 @@ export function SubmissionDetailScreen({
               perk={
                 campaign.data?.kind === "perk" ? campaign.data.perk : undefined
               }
+              clip={clip}
+              clipMinViews={campaign.data?.clipTerms?.minViewsPerClip}
               submission={submission}
             />
           ) : (
@@ -121,12 +130,18 @@ function SubmissionDetail({
   campaignId,
   campaignTitle,
   perk,
+  clip,
+  clipMinViews,
   submission,
 }: {
   campaignId: string;
   campaignTitle?: string;
   /** Set on a Perk campaign: approving sends the creator a voucher instead of paying. */
   perk?: CampaignPerk;
+  /** Set on a Clipping campaign: the clip's checks, views and own earnings. */
+  clip?: SubmittedClip;
+  /** Set on a Clipping campaign, where views are only ever read from the platforms. */
+  clipMinViews?: number;
   submission: Submission;
 }) {
   const confirm = useConfirm();
@@ -161,6 +176,7 @@ function SubmissionDetail({
   const [flagLevel, setFlagLevel] = useState<RiskLevel>("medium");
   const [flagNote, setFlagNote] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
+  const byHand = clipMinViews === undefined;
 
   const status = SUBMISSION_STATUS[submission.status];
   const name = submission.creatorName ?? submission.creatorHandle;
@@ -202,12 +218,13 @@ function SubmissionDetail({
       });
       return;
     }
+    const paysNow = quote && quote.payNow.minorUnits > 0;
     const confirmed = await confirm({
-      title: quote
+      title: paysNow
         ? tr("Approve and pay {payNow}?", { payNow: formatMoney(quote.payNow) })
         : tr("Approve this submission?"),
-      message: approvalMessage(submission.creatorHandle, quote),
-      confirmLabel: quote
+      message: approvalMessage(submission.creatorHandle, quote, !byHand),
+      confirmLabel: paysNow
         ? tr("Approve & pay {payNow}", { payNow: formatMoney(quote.payNow) })
         : tr("Approve"),
     });
@@ -220,7 +237,9 @@ function SubmissionDetail({
             ? tr("Approved. Payment couldn't go through; you can pay from this page.")
             : outcome.paidNow.minorUnits > 0
               ? tr("Approved. {paidNow} paid to {creatorHandle}.", { paidNow: formatMoney(outcome.paidNow), creatorHandle: submission.creatorHandle })
-              : tr("Approved. Nothing to pay yet; pay for new views here when they come in."),
+              : byHand
+                ? tr("Approved. Nothing to pay yet; pay for new views here when they come in.")
+                : tr("Approved. This clip is paid automatically as its views grow."),
         ),
     });
   };
@@ -291,7 +310,7 @@ function SubmissionDetail({
             {name}
           </h1>
           <p className="truncate text-sm text-text-muted">
-            {submission.creatorHandle}
+            <bdi>{submission.creatorHandle}</bdi>
             {campaignTitle ? ` · ${campaignTitle}` : ""}
           </p>
         </div>
@@ -327,6 +346,17 @@ function SubmissionDetail({
         </Card>
       ) : null}
 
+      {clip ? (
+        <ClipSection
+          campaignId={campaignId}
+          clip={clip}
+          currency={submission.earning.currency}
+          minViews={clipMinViews ?? 0}
+          // An uploaded file is already shown with the posts.
+          showVideo={submission.kind !== "upload"}
+        />
+      ) : null}
+
       <section>
         <h2 className="mb-3 font-display text-lg font-semibold text-text">
           {tr("Posts")}
@@ -351,7 +381,7 @@ function SubmissionDetail({
                   : undefined
               }
               previewLoading={isPending && preview.isLoading}
-              onEnterViews={() => setEnteringViews(true)}
+              onEnterViews={byHand ? () => setEnteringViews(true) : undefined}
               enterDisabled={isBusy}
             />
           ))}
@@ -486,7 +516,8 @@ function SubmissionDetail({
                   <Total label={tr("Perk")} value={tr("Perk sent")} />
                 ) : (
                   <Total
-                    label={tr("Earned")}
+                    // A clipper is paid for all their clips together, so this is their total.
+                    label={byHand ? tr("Earned") : tr("Earned, all their clips")}
                     value={formatMoney(submission.earning)}
                   />
                 )}
@@ -498,9 +529,9 @@ function SubmissionDetail({
                       {formatMoney(quote.payNow)} {tr("unpaid")}
                     </p>
                     <p className="text-xs text-text-muted">
-                      {tr(
-                        "For views since the last payment. Nothing pays until you do.",
-                      )}
+                      {byHand
+                        ? tr("For views since the last payment. Nothing pays until you do.")
+                        : tr("Paid automatically about once a day, or pay it now.")}
                     </p>
                   </div>
                   <Button
@@ -544,15 +575,17 @@ function SubmissionDetail({
                 >
                   {tr("Sync views")}
                 </Button>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  fullWidth={false}
-                  disabled={isBusy}
-                  onClick={() => setEnteringViews(true)}
-                >
-                  {tr("Enter views")}
-                </Button>
+                {byHand ? (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    fullWidth={false}
+                    disabled={isBusy}
+                    onClick={() => setEnteringViews(true)}
+                  >
+                    {tr("Enter views")}
+                  </Button>
+                ) : null}
               </div>
             </Card>
           </section>
@@ -725,6 +758,59 @@ function SubmissionDetail({
         </Button>
       </Modal>
     </div>
+  );
+}
+
+/** A clip's checks, its views on the way to earning, and the clip itself. */
+function ClipSection({
+  campaignId,
+  clip,
+  currency,
+  minViews,
+  showVideo,
+}: {
+  campaignId: string;
+  clip: SubmittedClip;
+  currency: string;
+  minViews: number;
+  showVideo: boolean;
+}) {
+  const recheck = useRecheckClip(campaignId);
+  return (
+    <section>
+      <h2 className="mb-3 font-display text-lg font-semibold text-text">
+        {tr("Clip checks")}
+      </h2>
+      <Card className="flex flex-col gap-3.5">
+        <ClipChecks check={clip.check} />
+        <ClipViews clip={clip} currency={currency} minViews={minViews} />
+        <p className="text-xs text-text-muted">
+          {tr(
+            "Approved clips are paid automatically as their views grow, once they pass the checks and the minimum views.",
+          )}
+        </p>
+        {clip.status === "PENDING" || clip.status === "APPROVED" ? (
+          <div>
+            <Button
+              size="sm"
+              variant="secondary"
+              fullWidth={false}
+              loading={recheck.isPending}
+              disabled={recheck.isSuccess}
+              onClick={() => recheck.mutate(clip.submissionId)}
+            >
+              {recheck.isSuccess
+                ? tr("Checking again. The result will show here soon.")
+                : tr("Check again")}
+            </Button>
+          </div>
+        ) : null}
+        {recheck.error ? (
+          <p className="text-xs text-danger">{recheck.error.message}</p>
+        ) : null}
+        {clip.videoUrl && showVideo ? <ClipVideo url={clip.videoUrl} /> : null}
+      </Card>
+    </section>
   );
 }
 
@@ -983,6 +1069,8 @@ function previewReadings(preview: PayoutPreview | undefined): PostViews[] {
 function approvalMessage(
   handle: string,
   quote: PayoutQuote | undefined,
+  /** Clips are paid as their views grow, without the brand. */
+  paidAutomatically: boolean,
 ): string {
   if (!quote)
     return tr("{handle} will be paid for their verified views on this post.", { handle });
@@ -990,6 +1078,11 @@ function approvalMessage(
     return tr("{handle}'s earnings are paused for review, so nothing is paid until the flag is cleared.", { handle });
   if (quote.rewardType === "fixed")
     return tr("{handle} gets the fixed reward of {payNow} now.", { handle, payNow: formatMoney(quote.payNow) });
+  if (paidAutomatically) {
+    return quote.payNow.minorUnits === 0
+      ? tr("Nothing is paid now. This clip is paid automatically once it passes the checks and reaches the minimum views.")
+      : tr("{handle} gets {payNow} now. After this, clips are paid automatically as their views grow.", { handle, payNow: formatMoney(quote.payNow) });
+  }
   if (quote.payNow.minorUnits === 0) {
     return tr("No views have been counted yet, so nothing is paid now. Pay for views from this page once they're in.");
   }

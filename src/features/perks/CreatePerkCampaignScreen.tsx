@@ -18,6 +18,7 @@ import {
 } from "@/design-system";
 import type { Campaign, SocialPlatform } from "@/shared/api";
 import { platformLabel, platformsLabel } from "@/shared/format/platform";
+import { dayEnd } from '@/shared/format/pickedDay';
 import { tr } from "@/shared/i18n";
 
 import { appendTags, parseReferences, TagsField } from "../campaigns/CreateCampaignScreen";
@@ -133,7 +134,7 @@ export function CreatePerkCampaignScreen() {
         title: title.trim(),
         platforms,
         categoryId: categoryId || undefined,
-        endDate: new Date(`${endDate}T23:59:59`).toISOString(),
+        endDate: dayEnd(endDate),
         coverImageUrl: cover?.url,
         brief: brief.trim(),
         requirements: {

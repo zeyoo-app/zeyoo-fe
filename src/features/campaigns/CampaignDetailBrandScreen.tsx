@@ -71,6 +71,10 @@ import { automaticReviewReason } from "@/shared/views/countedViews";
 import { useBrandBilling } from "../earnings/hooks";
 import { ParticipantsSection } from "../perks/ParticipantsSection";
 import { BrandOutreachSection } from "../outreach/BrandOutreachSection";
+import { ClipReviewList } from "../clipping/ClipReviewList";
+import { ClipTermsCard } from "../clipping/ClipTermsCard";
+import { useClipSources } from "../clipping/hooks";
+import { SourceLibrary } from "../clipping/SourceLibrary";
 import { useSubscribeAndPublish } from "../perks/hooks";
 import { PerkPill } from "../perks/ui";
 
@@ -145,6 +149,25 @@ function CampaignDetail({
   const [moving, setMoving] = useState(false);
   const [funding, setFunding] = useState(false);
   const [problem, setProblem] = useState("");
+  const clipping = Boolean(campaign.clipTerms);
+  const sources = useClipSources(campaign.id, clipping);
+  const missingVideo =
+    sources.data !== undefined &&
+    !sources.data.some((source) => source.status === "READY");
+  const [triedWithoutVideo, setTriedWithoutVideo] = useState(false);
+
+  const publish = () => {
+    // Asked for before the budget is paid, so nobody pays for a campaign that can't start.
+    if (missingVideo) {
+      setTriedWithoutVideo(true);
+      return;
+    }
+    setStatus.mutate("live", {
+      onError: (error) => {
+        if (errorCodeOf(error) === "CAMPAIGN_NOT_FUNDED") setFunding(true);
+      },
+    });
+  };
 
   const closeCampaign = async () => {
     const confirmed = await confirm({
@@ -158,8 +181,16 @@ function CampaignDetail({
     if (confirmed) setStatus.mutate("closed");
   };
 
-  const spentMinor = (submissionsQuery.data ?? []).reduce(
-    (total, item) => total + item.earning.minorUnits,
+  // Every submission carries its creator's total for the campaign, so a creator with
+  // several clips counts once.
+  const earnedByCreator = new Map(
+    (submissionsQuery.data ?? []).map((item) => [
+      item.creatorId,
+      item.earning.minorUnits,
+    ]),
+  );
+  const spentMinor = [...earnedByCreator.values()].reduce(
+    (total, earned) => total + earned,
     0,
   );
   const spent = { ...campaign.budgetSpent, minorUnits: spentMinor };
@@ -253,13 +284,7 @@ function CampaignDetail({
               size="sm"
               fullWidth={false}
               loading={setStatus.isPending}
-              onClick={() =>
-                setStatus.mutate("live", {
-                  onError: (error) => {
-                    if (errorCodeOf(error) === "CAMPAIGN_NOT_FUNDED") setFunding(true);
-                  },
-                })
-              }
+              onClick={publish}
             >
               {tr("Publish")}
             </Button>
@@ -281,6 +306,16 @@ function CampaignDetail({
           <Badge tone="warning">{tr("Paused")}</Badge>
         ) : null}
       </div>
+      {triedWithoutVideo && missingVideo ? (
+        <Card role="alert" className="mb-4 border-warning p-4">
+          <p className="font-medium text-text">{tr("Add a video first")}</p>
+          <p className="text-sm text-text-muted">
+            {tr(
+              "Clippers need at least one video to cut from before the campaign can go live.",
+            )}
+          </p>
+        </Card>
+      ) : null}
       {setStatus.error && errorCodeOf(setStatus.error) !== "CAMPAIGN_NOT_FUNDED" ? (
         <p className="mb-3 text-xs text-danger" role="alert">
           {setStatus.error instanceof Error
@@ -367,6 +402,7 @@ function CampaignDetail({
               )}
             </div>
 
+            {clipping ? <SourceLibrary campaign={campaign} /> : null}
             {perk ? (
               campaign.status === "draft" ? null : (
                 <ParticipantsSection campaign={campaign} />
@@ -418,6 +454,11 @@ function CampaignDetail({
             />
             <BrandChallengeSection campaign={campaign} />
             <BrandOutreachSection campaignId={campaign.id} />
+            {clipping ? (
+              <div className="mt-6">
+                <ClipTermsCard campaign={campaign} />
+              </div>
+            ) : null}
             <CampaignScheduleSection campaign={campaign} />
             <BrandPlacesSection campaign={campaign} placesApiKey={placesApiKey} />
             <CampaignBriefSection campaign={campaign} />
@@ -431,7 +472,9 @@ function CampaignDetail({
           <ApplicationsReview campaignId={campaign.id} />
         ) : null}
 
-        {tab === "submissions" ? (
+        {tab === "submissions" && clipping ? (
+          <ClipReviewList campaign={campaign} />
+        ) : tab === "submissions" ? (
           <AsyncContent
             isLoading={submissionsQuery.isLoading}
             isError={submissionsQuery.isError}
