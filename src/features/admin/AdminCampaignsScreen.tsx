@@ -14,6 +14,7 @@ import {
 } from "@/design-system";
 import type { AdminCampaign, AdminCampaignStatus } from "@/shared/api";
 
+import { ClipSourcesModal } from "./ClipSourcesModal";
 import { AdminPageHeader, DataTable, Pager, type Column } from "./DataTable";
 import { formatDate, formatMinor } from "./format";
 import {
@@ -49,6 +50,7 @@ export function AdminCampaignsScreen() {
   const close = useCloseCampaign();
   const refund = useRefundCampaign();
   const confirm = useConfirm();
+  const [videosOf, setVideosOf] = useState<AdminCampaign | null>(null);
 
   const forceClose = async (campaign: AdminCampaign) => {
     const confirmed = await confirm({
@@ -123,6 +125,20 @@ export function AdminCampaignsScreen() {
     },
     { header: "Submissions", cell: (campaign) => campaign.submissionCount },
     { header: "Created", cell: (campaign) => formatDate(campaign.createdAt) },
+    {
+      header: "Videos",
+      cell: (campaign) =>
+        campaign.contentType === "CLIPPING" ? (
+          <Button
+            size="sm"
+            variant="secondary"
+            fullWidth={false}
+            onClick={() => setVideosOf(campaign)}
+          >
+            {tr("See videos")}
+          </Button>
+        ) : null,
+    },
     {
       header: "",
       className: "text-end",
@@ -216,6 +232,9 @@ export function AdminCampaignsScreen() {
           </>
         )}
       </AsyncContent>
+      {videosOf ? (
+        <ClipSourcesModal campaign={videosOf} onClose={() => setVideosOf(null)} />
+      ) : null}
     </>
   );
 }

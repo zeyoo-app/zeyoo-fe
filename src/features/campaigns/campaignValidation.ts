@@ -14,7 +14,7 @@ export const BRIEF_MAX = 5000;
 export const REFERENCES_MAX = 10;
 
 export type BasicsField = 'category' | 'endDate' | 'title';
-export type RewardsField = 'budget' | 'reward' | 'maxPerCreator' | 'platforms';
+export type RewardsField = 'budget' | 'reward' | 'maxPerCreator' | 'platforms' | 'clipTerms';
 export type RequirementsField = 'brief' | 'references';
 export type CampaignField = BasicsField | RewardsField | RequirementsField;
 
@@ -52,6 +52,8 @@ export interface RewardsValues {
   maxPerCreator: Money;
   platformCount: number;
   perItem: boolean;
+  /** Something in a Clipping campaign's clip terms needs fixing; its own fields say what. */
+  clipTermsProblem?: boolean;
 }
 
 export function validateRewards(values: RewardsValues): FieldErrors<RewardsField> {
@@ -66,6 +68,7 @@ export function validateRewards(values: RewardsValues): FieldErrors<RewardsField
     errors.maxPerCreator = tr("This cannot be more than the total budget.");
   }
   if (values.platformCount === 0) errors.platforms = tr("Pick at least one platform.");
+  if (values.clipTermsProblem) errors.clipTerms = tr("Check how clips earn.");
   return errors;
 }
 

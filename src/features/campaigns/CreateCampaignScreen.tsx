@@ -73,6 +73,17 @@ import { PlacesEditor } from "../nearby/PlacesEditor";
 import { WhereSummary } from "../nearby/WhereSummary";
 import { ChallengeAddOn } from "../gamification/ChallengeAddOn";
 import { useFundingQuote } from "../gamification/hooks";
+import {
+  CLIP_PLATFORMS,
+  clipTermsProblems,
+  EMPTY_CLIP_TERMS,
+  maxPerClipMinor,
+  toClipTermsUpdate,
+  type ClipTermsDraft,
+  type ClipTermsProblems,
+} from "../clipping/clipTerms";
+import { ClipTermsFields } from "../clipping/ClipTermsFields";
+import { dayEnd, dayStart } from "@/shared/format/pickedDay";
 import { tr } from "@/shared/i18n";
 
 type WizardStep = 1 | 2 | 3 | 4 | "review";
@@ -158,6 +169,8 @@ export function CreateCampaignScreen({
   const [hashtagDraft, setHashtagDraft] = useState("");
   const [mentions, setMentions] = useState<string[]>([]);
   const [mentionDraft, setMentionDraft] = useState("");
+  const [clipTerms, setClipTerms] = useState<ClipTermsDraft>(EMPTY_CLIP_TERMS);
+  const isClipping = campaignType === "clipping";
   const [contentRules, setContentRules] = useState<string[]>([]);
   const [ruleDraft, setRuleDraft] = useState("");
   const [references, setReferences] = useState("");
@@ -187,7 +200,16 @@ export function CreateCampaignScreen({
     endDate: endDate ? localDay(endDate) : null,
     title,
   });
+  const clipProblems = isClipping
+    ? clipTermsProblems(clipTerms, {
+        budget: dollarsToMoney(budget),
+        maxPerCreator: dollarsToMoney(maxPerCreator),
+        startDate,
+        endDate,
+      })
+    : {};
   const rewardsErrors = validateRewards({
+    clipTermsProblem: Object.keys(clipProblems).length > 0,
     budget: dollarsToMoney(budget),
     reward: dollarsToMoney(reward),
     maxPerCreator: dollarsToMoney(maxPerCreator),
@@ -270,6 +292,15 @@ export function CreateCampaignScreen({
     setHashtagDraft("");
   }
 
+  /** Clipping runs where views are read automatically, and always pays per 1,000 views. */
+  function chooseType(type: CampaignContentType) {
+    setCampaignType(type);
+    if (type !== "clipping") return;
+    setRewardType("per_view");
+    const kept = platforms.filter((platform) => CLIP_PLATFORMS.includes(platform));
+    setPlatforms(kept.length > 0 ? kept : ["tiktok"]);
+  }
+
   function addRule() {
     const rule = ruleDraft.trim();
     if (!rule || contentRules.includes(rule)) return;
@@ -284,10 +315,8 @@ export function CreateCampaignScreen({
       contentType: campaignType,
       visibility,
       categoryId,
-      startDate: startDate
-        ? new Date(`${startDate}T00:00:00`).toISOString()
-        : undefined,
-      endDate: new Date(`${endDate}T23:59:59`).toISOString(),
+      startDate: startDate ? dayStart(startDate) : undefined,
+      endDate: dayEnd(endDate),
       coverImageUrl: cover?.url,
       brief: brief.trim(),
       goals,
@@ -307,6 +336,7 @@ export function CreateCampaignScreen({
       },
       referenceMaterials: parseReferences(references),
       localOnly: localOnly && places.length > 0,
+      clipTerms: isClipping ? toClipTermsUpdate(clipTerms, "USD") : undefined,
     };
     let created: Campaign;
     try {
@@ -327,6 +357,11 @@ export function CreateCampaignScreen({
             : tr("The campaign was saved, but its places could not be."),
         );
       }
+    }
+    // Clippers need something to cut from, so the videos come before paying and publishing.
+    if (isClipping) {
+      router.replace(`/brand/campaigns/${created.id}`);
+      return;
     }
     setDraft(created);
   }
@@ -372,6 +407,7 @@ export function CreateCampaignScreen({
           mentions={appendTags(mentions, mentionDraft, "@").join(" ")}
           contentRules={contentRules}
           references={references}
+          clipTerms={isClipping ? clipTerms : undefined}
           where={
             placesApiKey ? (
               <WhereSummary places={places} localOnly={localOnly} />
@@ -423,7 +459,7 @@ export function CreateCampaignScreen({
               title={title}
               cover={cover}
               coverError={coverError}
-              onCampaignTypeChange={setCampaignType}
+              onCampaignTypeChange={chooseType}
               onVisibilityChange={setVisibility}
               onCategoryChange={(value) => {
                 setCategoryId(value);
@@ -449,6 +485,16 @@ export function CreateCampaignScreen({
               reward={reward}
               rewardType={rewardType}
               onRewardTypeChange={setRewardType}
+              clipTerms={isClipping ? clipTerms : undefined}
+              // A clash shows at once; an unfinished number waits for Next.
+              clipProblems={
+                checkedSteps[2]
+                  ? clipProblems
+                  : { ...clipProblems, minViews: undefined }
+              }
+              onClipTermsChange={setClipTerms}
+              startDate={startDate}
+              endDate={endDate}
               platforms={platforms}
               maxPerCreator={maxPerCreator}
               onBudgetChange={setBudget}
@@ -701,6 +747,12 @@ interface RewardsProps {
   reward: string;
   rewardType: RewardType;
   onRewardTypeChange: (value: RewardType) => void;
+  /** Set on a Clipping campaign. */
+  clipTerms?: ClipTermsDraft;
+  clipProblems: ClipTermsProblems;
+  onClipTermsChange: (value: ClipTermsDraft) => void;
+  startDate: string;
+  endDate: string;
   platforms: SocialPlatform[];
   maxPerCreator: string;
   onBudgetChange: (value: string) => void;
@@ -729,20 +781,22 @@ function RewardsStep(props: RewardsProps) {
         onBlur={() => props.onBlurField("budget")}
         error={props.errors.budget}
       />
-      <div className="flex flex-col gap-2">
-        <p className="text-[13px] font-medium text-text-muted">
-          {tr("How creators are paid")}
-        </p>
-        <SegmentedToggle
-          options={REWARD_TYPE_OPTIONS}
-          value={props.rewardType}
-          onChange={props.onRewardTypeChange}
-          ariaLabel={tr("How creators are paid")}
-        />
-        <p className="text-xs text-text-muted">
-          {tr(REWARD_TYPE_HINT[props.rewardType])}
-        </p>
-      </div>
+      {props.clipTerms ? null : (
+        <div className="flex flex-col gap-2">
+          <p className="text-[13px] font-medium text-text-muted">
+            {tr("How creators are paid")}
+          </p>
+          <SegmentedToggle
+            options={REWARD_TYPE_OPTIONS}
+            value={props.rewardType}
+            onChange={props.onRewardTypeChange}
+            ariaLabel={tr("How creators are paid")}
+          />
+          <p className="text-xs text-text-muted">
+            {tr(REWARD_TYPE_HINT[props.rewardType])}
+          </p>
+        </div>
+      )}
       <Field
         label={
           props.rewardType === "per_item"
@@ -784,7 +838,11 @@ function RewardsStep(props: RewardsProps) {
           {tr("Platforms")}
         </p>
         <MultiChoiceChips
-          choices={PLATFORMS}
+          choices={
+            props.clipTerms
+              ? PLATFORMS.filter(({ value }) => CLIP_PLATFORMS.includes(value))
+              : PLATFORMS
+          }
           value={props.platforms}
           onChange={props.onPlatformsChange}
           accessibilityLabel={tr("Platforms")}
@@ -797,9 +855,20 @@ function RewardsStep(props: RewardsProps) {
           )}
         >
           {props.errors.platforms ??
-            tr("Select every platform creators can post on.")}
+            (props.clipTerms
+              ? tr("Clips run where Zeyoo can read views by itself.")
+              : tr("Select every platform creators can post on."))}
         </p>
       </div>
+      {props.clipTerms ? (
+        <ClipTermsFields
+          value={props.clipTerms}
+          onChange={props.onClipTermsChange}
+          problems={props.clipProblems}
+          startDate={props.startDate}
+          endDate={props.endDate}
+        />
+      ) : null}
       <Button onClick={props.onContinue}>{tr("Next Step")}</Button>
     </div>
   );
@@ -1043,7 +1112,8 @@ export function TagsField({
       <div className="flex gap-2">
         <Field
           className="flex-1"
-          placeholder={placeholder}
+          // Isolated left to right, so "#" and "@" stay in front on an Arabic page.
+          placeholder={`\u2066${placeholder}\u2069`}
           value={draft}
           onChange={(event) => handleChange(event.target.value)}
           onKeyDown={(event) => {
@@ -1067,7 +1137,7 @@ export function TagsField({
               key={tag}
               className="inline-flex items-center gap-2 rounded-full border border-border bg-surface-raised px-3 py-1.5 text-sm"
             >
-              {tag}
+              <bdi>{tag}</bdi>
               <button
                 type="button"
                 aria-label={tr("Remove {tag}", { tag })}
@@ -1104,6 +1174,8 @@ interface ReviewProps {
   mentions: string;
   contentRules: string[];
   references: string;
+  /** Set on a Clipping campaign. */
+  clipTerms?: ClipTermsDraft;
   /** The "Where" step's summary, when the step is offered. */
   where?: ReactNode;
   loading: boolean;
@@ -1139,16 +1211,16 @@ function ReviewStep(props: ReviewProps) {
         </ReviewBlock>
         <ReviewRow
           label={tr("Campaign Type")}
-          value={props.campaignType === "ugc" ? "UGC" : "Clipping"}
+          value={props.campaignType === "ugc" ? tr("UGC") : tr("Clipping")}
         />
         <ReviewRow
           label={tr("Visibility")}
-          value={props.visibility === "public" ? "Public" : "Invite only"}
+          value={props.visibility === "public" ? tr("Public") : tr("Invite only")}
         />
         <ReviewRow label={tr("Category")} value={tr(props.category)} />
         <ReviewRow
           label={tr("Start Date")}
-          value={props.startDate ? formatDateDMY(props.startDate) : "Today"}
+          value={props.startDate ? formatDateDMY(props.startDate) : tr("Today")}
         />
         <ReviewRow
           label={tr("End Date")}
@@ -1175,13 +1247,16 @@ function ReviewStep(props: ReviewProps) {
           value={
             props.maxPerCreator.minorUnits > 0
               ? formatMoney(props.maxPerCreator)
-              : "No limit"
+              : tr("No limit")
           }
         />
         <ReviewBlock label={tr("Platforms")}>
           <Chips items={props.platforms.map(platformLabel)} />
         </ReviewBlock>
       </ReviewSection>
+      {props.clipTerms ? (
+        <ClipTermsReview terms={props.clipTerms} onEdit={() => props.onEdit(2)} />
+      ) : null}
       <ReviewSection
         title={tr("Content Requirements")}
         onEdit={() => props.onEdit(3)}
@@ -1250,17 +1325,76 @@ function ReviewStep(props: ReviewProps) {
         </ReviewSection>
       ) : null}
       <Card className="bg-primary/10 text-sm">
-        {tr(
-          "Your wallet will only be charged when you fund and launch this campaign.",
-        )}
+        {props.clipTerms
+          ? tr(
+              "Next, add the videos clippers will cut from. You pay for the budget when you publish.",
+            )
+          : tr(
+              "Your wallet will only be charged when you fund and launch this campaign.",
+            )}
       </Card>
       {props.error ? (
         <p className="text-xs text-danger">{props.error}</p>
       ) : null}
       <Button loading={props.loading} onClick={props.onContinue}>
-        {tr("Continue to Funding")}
+        {props.clipTerms
+          ? tr("Save and add videos")
+          : tr("Continue to Funding")}
       </Button>
     </div>
+  );
+}
+
+/** What each clip must do to earn, as the brand set it. */
+function ClipTermsReview({
+  terms,
+  onEdit,
+}: {
+  terms: ClipTermsDraft;
+  onEdit: () => void;
+}) {
+  const perClip = maxPerClipMinor(terms);
+  return (
+    <ReviewSection title={tr("How clips earn")} onEdit={onEdit}>
+      <ReviewRow
+        label={tr("Minimum views per clip")}
+        value={Number(terms.minViews).toLocaleString("en")}
+      />
+      <ReviewRow
+        label={tr("Most one clip can earn")}
+        value={
+          perClip > 0
+            ? formatMoney({ minorUnits: perClip, currency: "USD" })
+            : tr("No limit")
+        }
+      />
+      {terms.requiredCaption.trim() ? (
+        <ReviewRow
+          label={tr("Words every caption must have")}
+          value={terms.requiredCaption.trim()}
+        />
+      ) : null}
+      <ReviewRow
+        label={tr("Posting opens")}
+        value={
+          terms.postingOpens
+            ? formatDateDMY(terms.postingOpens)
+            : tr("When the campaign starts")
+        }
+      />
+      <ReviewRow
+        label={tr("Posting closes")}
+        value={
+          terms.postingCloses
+            ? formatDateDMY(terms.postingCloses)
+            : tr("When the campaign ends")
+        }
+      />
+      <ReviewRow
+        label={tr("Approve clips automatically")}
+        value={terms.autoApprove ? tr("On") : tr("Off")}
+      />
+    </ReviewSection>
   );
 }
 
@@ -1322,6 +1456,9 @@ function ReviewBlock({
   );
 }
 
+/** Arabic letters reach a few pixels past their line; that alone is not hidden text. */
+const LINE_SLACK_PX = 8;
+
 /** Long text shown in part (six lines), with a toggle to read all of it. */
 function FoldingText({ text }: { text: string }) {
   const [expanded, setExpanded] = useState(false);
@@ -1333,7 +1470,7 @@ function FoldingText({ text }: { text: string }) {
     const element = textRef.current;
     if (!element || expanded) return;
     const check = () =>
-      setFoldable(element.scrollHeight > element.clientHeight + 1);
+      setFoldable(element.scrollHeight > element.clientHeight + LINE_SLACK_PX);
     check();
     const observer = new ResizeObserver(check);
     observer.observe(element);
@@ -1371,7 +1508,7 @@ function Chips({ items }: { items: string[] }) {
           key={item}
           className="max-w-full break-all rounded-full bg-surface-raised px-2.5 py-1 text-xs font-medium text-text-muted"
         >
-          {item}
+          <bdi>{item}</bdi>
         </span>
       ))}
     </div>

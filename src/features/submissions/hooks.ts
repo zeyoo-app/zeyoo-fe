@@ -69,6 +69,7 @@ export function useApproveSubmission(campaignId: string) {
     onSettled: (_data, _error, submissionId) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.campaignSubmissions(campaignId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.submission(submissionId) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.submittedClips(campaignId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.submissionViews(submissionId) });
     },
   });
@@ -83,6 +84,7 @@ export function usePayForNewViews(campaignId: string) {
     onSettled: (_data, _error, submissionId) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.campaignSubmissions(campaignId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.submission(submissionId) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.submittedClips(campaignId) });
     },
   });
 }
@@ -96,6 +98,7 @@ export function useReviewSubmission(campaignId: string) {
     onSuccess: (_data, input) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.campaignSubmissions(campaignId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.submission(input.submissionId) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.submittedClips(campaignId) });
     },
   });
 }

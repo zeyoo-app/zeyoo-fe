@@ -39,7 +39,7 @@ export function ChoiceChips<TValue extends string>({
                 : 'border-border bg-surface-raised text-text hover:bg-surface-hover',
             )}
           >
-            {tr(choice.label)}
+            <bdi>{tr(choice.label)}</bdi>
           </button>
         );
       })}

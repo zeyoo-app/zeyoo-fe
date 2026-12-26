@@ -103,7 +103,7 @@ export function SubscriptionScreen({ returnedFromCheckout = false }: { returnedF
   );
 }
 
-/** "[card] Visa •••• 4242 · Change": the card the plan is charged to. */
+/** "[card] Visa •••• 4242 [Change]": the card the plan is charged to, or a button to add one. */
 export function PaymentCardRow({ billing }: { billing: BrandBilling }) {
   const brand = billing.paymentMethodBrand
     ? billing.paymentMethodBrand.charAt(0).toUpperCase() + billing.paymentMethodBrand.slice(1)
@@ -116,8 +116,8 @@ export function PaymentCardRow({ billing }: { billing: BrandBilling }) {
           ? `${brand} •••• ${billing.paymentMethodLast4}`
           : tr("No card saved — you'll enter one on Stripe.")}
       </span>
-      <Link href="/brand/payment-method" className="text-sm font-medium text-green-text hover:underline">
-        {tr("Change")}
+      <Link href="/brand/payment-method" className="shrink-0 rounded-lg border border-green-text bg-bg px-3.5 py-2 text-sm font-medium text-green-text hover:bg-surface-hover">
+        {billing.paymentMethodLast4 ? tr("Change") : tr("Add a card")}
       </Link>
     </div>
   );

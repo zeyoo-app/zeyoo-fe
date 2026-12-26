@@ -26,7 +26,7 @@ export function DisputeThread({
             ? tr("Opened by {openedByName}.", {
                 openedByName: dispute.openedByName,
               })
-            : status.explanation}
+            : tr(status.explanation)}
         </p>
       </Card>
       {dispute.events.map((event) => (

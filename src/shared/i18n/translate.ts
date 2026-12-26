@@ -1,3 +1,4 @@
+import { clippingAr } from '@/features/clipping/catalog.ar';
 import { gamificationAr } from '@/features/gamification/catalog.ar';
 
 import { ar } from './catalog.ar';
@@ -13,7 +14,7 @@ import type { Locale } from './messages';
  */
 let currentLocale: Locale = 'en';
 
-const catalogs: Record<Locale, Record<string, string>> = { en: {}, ar: { ...gamificationAr, ...serverAr, ...appAr, ...ssoAr, ...ar } };
+const catalogs: Record<Locale, Record<string, string>> = { en: {}, ar: { ...clippingAr, ...gamificationAr, ...serverAr, ...appAr, ...ssoAr, ...ar } };
 
 export function setTranslationLocale(locale: Locale): void {
   currentLocale = locale;

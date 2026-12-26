@@ -27,6 +27,7 @@ import { PerkPill } from "../perks/ui";
 import { CampaignChallengeSection } from "../gamification/CampaignChallengeSection";
 import { CampaignPlacesCard } from "../nearby/CampaignPlacesCard";
 import { LocalOnlyBadge } from "../nearby/LocalOnlyBadge";
+import { ClipperSection } from "../clipping/ClipperSection";
 import { tr } from "@/shared/i18n";
 
 export function CampaignDetailCreatorScreen({
@@ -113,7 +114,8 @@ function CampaignDetail({ campaign }: { campaign: Campaign }) {
       <CampaignRequirementsSection campaign={campaign} />
       <CampaignAboutSection campaign={campaign} />
       <CampaignReferencesSection campaign={campaign} />
-      <ContentIdeasCard campaignId={campaign.id} />
+      {/* Clippers cut the brand's own videos, so ideas for original posts don't apply. */}
+      {campaign.clipTerms ? null : <ContentIdeasCard campaignId={campaign.id} />}
 
       <button
         type="button"
@@ -138,6 +140,8 @@ function CampaignDetail({ campaign }: { campaign: Campaign }) {
 
       {campaign.kind === "perk" ? (
         <PerkParticipationSection campaign={campaign} />
+      ) : campaign.clipTerms ? (
+        <ClipperSection campaign={campaign} />
       ) : (
         <ParticipationSection campaign={campaign} />
       )}

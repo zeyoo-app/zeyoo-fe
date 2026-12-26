@@ -188,7 +188,7 @@ export interface CreateCampaignInput {
   requirements: CampaignRequirements;
   referenceMaterials?: ReferenceMaterial[];
   /** Clipping campaigns only. */
-  clipTerms?: ClipTerms;
+  clipTerms?: ClipTermsUpdate;
 }
 
 /** What a brand can still change on a campaign; live campaigns keep their money and reward terms. */
